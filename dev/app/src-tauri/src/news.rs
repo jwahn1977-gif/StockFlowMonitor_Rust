@@ -261,3 +261,43 @@ pub fn quote_board(code: &str) -> Result<Value, String> {
     }
     Ok(out)
 }
+
+// ---- 1 분 단위 체결 (2026-12-12 v0.9.10, sfm_news.trades_1m 을 옮김) - 건별 (틱) 체결은 공개 출처가 없어 (2026-12-11 조사) 1 분 단위만
+static RE_HM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d{1,2}):(\d{2})").unwrap());
+
+/// '19:59:00' · '2026-12-11 19:59:00' → '19:59' (없으면 '') - 파이썬 _hm
+fn hm(s: &str) -> String {
+    match RE_HM.captures(s) {
+        Some(m) => format!("{:02}:{}", m[1].parse::<u32>().unwrap_or(0), &m[2]),
+        None => String::new(),
+    }
+}
+
+/// 1 분 단위 체결 (다음 금융 공개 자료, 키 필요 없음, 최근 것이 먼저): 시각 · 그 분 마지막 체결가 · 전일 대비 (원 · %) ·
+/// 그 1 분 거래량 · 거래대금 · 누적 거래량. 09:00 ~ 15:30 밖의 시각은 NXT (넥스트레이드) 시간대라 nxt = true
+pub fn trades_1m(code: &str, n: &Value) -> Result<Value, String> {
+    let c = quote(code);
+    let n = { let k = int_(n); if k == 0 { 30 } else { k } }.min(100).max(1);
+    let url = format!("https://finance.daum.net/api/quote/A{c}/times?symbolCode=A{c}&page=1&perPage={n}&pagination=true");
+    let referer = format!("https://finance.daum.net/quotes/A{c}");
+    let raw = or_obj(&net::cached(&url, 15, || {
+        let b = net::fetch(&url, None, &[("Referer", referer.as_str())], 12, None)?;
+        net::parse_json(&String::from_utf8_lossy(&b))
+    })?);
+    let rows: Vec<Value> = list(&get_any(&raw, "data"))
+        .iter()
+        .map(|r| {
+            let tt = get_any(r, "tradeTime");
+            let t = hm(&str_or(if truthy(&tt) { &tt } else { &r["date"] }));
+            let h = int_(&json!(t.replace(':', "")));
+            let d = get_any(r, "date");
+            json!({"time": t, "date": take_chars(&if truthy(&d) { vstr(&d) } else { String::new() }, 10),
+                   "price": int_(&get_any(r, "tradePrice")), "change": int_(&get_any(r, "changePrice")),
+                   "rate": fnum(pyfloat_c(&get_any(r, "changeRate")).unwrap_or(0.0) * 100.0),
+                   "dir": if truthy(&get_any(r, "change")) { vstr(&get_any(r, "change")) } else { String::new() },
+                   "vol": int_(&get_any(r, "periodTradeVolume")), "amt": int_(&get_any(r, "periodTradePrice")),
+                   "acc": int_(&get_any(r, "accTradeVolume")), "nxt": !t.is_empty() && !(900..=1530).contains(&h)})
+        })
+        .collect();
+    Ok(json!({"code": code, "items": rows, "total": int_(&get_any(&raw, "totalCount")), "time": now_fmt("%H:%M:%S")}))
+}

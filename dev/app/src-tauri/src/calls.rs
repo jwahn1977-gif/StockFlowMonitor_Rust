@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-pub const VERSION: &str = "0.9.9-RS";
+pub const VERSION: &str = "0.9.10-RS";
 
 fn arg(args: &[Value], i: usize) -> &Value {
     args.get(i).unwrap_or(&Value::Null)
@@ -459,6 +459,7 @@ pub fn dispatch(name: &str, args: &[Value]) -> Value {
         "disclosures" => wrap(news::disclosures(&vstr(a(0)), &argd(args, 1, json!(1)), &json!(20))),
         "disclosure_body" => wrap(news::disclosure_body(&vstr(a(0)), a(1))),
         "quote_board" => wrap(news::quote_board(&vstr(a(0)))),
+        "trades_1m" => wrap(news::trades_1m(&vstr(a(0)), a(1))),   // 1 분 단위 체결 (다음 금융, 2026-12-12)
         // ---- 매매동향 · 시장 동향
         "stock_flow" => wrap_mk(market::stock_flow(&vstr(a(0)), int_or(a(1), 20))),
         "market_trend" => wrap_mk(market::market_trend(int_or(a(0), 20))),

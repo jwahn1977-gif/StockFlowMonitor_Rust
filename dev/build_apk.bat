@@ -6,7 +6,9 @@ rem 서명 키 위치는 SFM_KEYSTORE (keystore.properties 경로) 로 정한다
 if not defined SFM_TOOLS set "SFM_TOOLS=D:\tools"
 set "RUSTUP_HOME=%SFM_TOOLS%\rust\rustup"
 set "CARGO_HOME=%SFM_TOOLS%\rust\cargo"
-set "JAVA_HOME=%SFM_TOOLS%\jdk-21.0.12.1+1"
+rem JDK 21 = SFM_JDK, 없으면 SFM_TOOLS 안 jdk-21* 폴더 (PC 마다 판 번호가 달라도 됨, 2026-12-12 LG 노트북 jdk-21.0.13+9)
+if not defined SFM_JDK for /d %%J in ("%SFM_TOOLS%\jdk-21*") do set "SFM_JDK=%%~fJ"
+set "JAVA_HOME=%SFM_JDK%"
 set "ANDROID_HOME=%SFM_TOOLS%\android"
 set "NDK_HOME=%SFM_TOOLS%\android\ndk\28.2.13676358"
 set "PATH=%CARGO_HOME%\bin;%JAVA_HOME%\bin;%PATH%"
@@ -25,7 +27,7 @@ if errorlevel 1 (echo [실패] android init & exit /b 1)
 call npx tauri android build --apk --target aarch64 --ci
 if errorlevel 1 (echo [실패] android build & exit /b 1)
 
-set "VER=0.9.9-RS"
+set "VER=0.9.10-RS"
 set "UNSIGNED=%~dp0app\src-tauri\gen\android\app\build\outputs\apk\universal\release\app-universal-release-unsigned.apk"
 set "OUT=%ROOT%\release\StockFlowMonitorRS_v%VER%.apk"
 if not defined SFM_KEYSTORE (echo [안내] SFM_KEYSTORE 가 없어 서명하지 않았습니다: %UNSIGNED% & exit /b 0)

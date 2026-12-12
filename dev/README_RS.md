@@ -69,6 +69,9 @@ DART · AI 회사는 시험용 가짜 키 + 만든 응답 (밖에 나가지 않�
 - v0.9.9 (2026-12-11 05:25): 화면만 바뀜 (차트 ▲ 매수 · ▼ 손절 타점 켜고 끄기 - 범례 · ⚙ '타점' 줄 · 보조지표 맨 위 체크, 일봉 분석 = `sig` · 장중 분봉 = `sig_live` 따로 기억 /
   앱 안 서버 연결 실패 때 읽기 호출 두 번 더 + 한국어 알림 [다시 시도] - Rust 는 `invoke` 라 해당 없음) + 위 휴대폰 화면 여백. 백엔드 · API 같음 → 값 비교는 다시 안 함.
   확인: `info` = `0.9.9-RS`, Rust 창에서 ⚙ '타점' 줄 · 끄면 차트가 바뀌고 범례가 흐려짐 · 다시 켜면 그대로 · 분봉은 따로, APK 의 dex 에 여백 코드 (systemBars · displayCutout · ime · #0F172A) 가 0.9.9-RS 에만 있음.
+- v0.9.10 (2026-12-12, LG 노트북): API 하나 더함 `trades_1m` (1 분 단위 체결, 다음 금융 - `news.rs` · `calls.rs`, 파이썬 `sfm_news.trades_1m` 을 옮김) + 화면 [현재가] 체결 칸 · [5 호가 | 10 호가] 단추.
+  확인: 파이썬 ↔ `sfm_cli trades_1m` 실제 응답 3 종목 (005930 · 069500 · 035420) × 30 줄 **값 모두 같음** (받은 시각 `time` 만 뺌). compare_full.py 녹화 비교는 다시 안 함 (녹화 자료 `work\` 가 옛 PC 에만 있음).
+  빌드 도구는 이 PC 의 `C:\tools` (SFM_TOOLS), JDK 는 `jdk-21*` 폴더를 찾게 배치 고침 (SFM_JDK 로 바꿀 수 있음).
 비교 중 고친 것: overview 의 백테스트 키 차례 (serde_json `remove` → `shift_remove`), GPT 응답 content null · choices 빈 목록 처리 (코드 대조에서 발견).
 
 ```bash

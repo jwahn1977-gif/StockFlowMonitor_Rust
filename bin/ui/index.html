@@ -205,6 +205,9 @@ table.hoga tr.lim.u td{background:rgba(229,72,77,.10);color:#e5484d}
 table.hoga tr.lim.d td{background:rgba(59,130,246,.10);color:#3b82f6}
 table.hoga tr.xn td{font-size:.86em;padding:2px 6px}
 table.hoga tr.xn .xk{display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;border-radius:50%;text-align:center;color:#fff;font-weight:700;font-size:.78em;margin-right:5px;vertical-align:1px}
+table.trd td,table.trd th{padding:3px 6px;text-align:right;white-space:nowrap}table.trd th{color:var(--mut);font-weight:600;font-size:.88em;position:sticky;top:0;background:var(--bg2,var(--bg))}
+table.trd td.l,table.trd th.l{text-align:left}table.trd tr.nx td{opacity:.8}table.trd .xk{display:inline-block;width:1.3em;line-height:1.3em;border-radius:50%;text-align:center;color:#fff;background:#ea7a12;font-size:.72em;font-weight:700;margin-left:4px}
+.hgn{display:flex;margin:0 0 4px}.hgn button{flex:1 1 0;min-width:0;padding:0 4px}
 table.hoga tr.tot td{color:var(--mut);font-size:.86em;border-bottom:0;padding-top:6px;white-space:normal;text-align:center}
 .hghd{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
 /* 주문 계산 · 기록 칸 (호가창 오른쪽) - 계산 · 기록만, 주문은 내지 않음 */
@@ -527,6 +530,9 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
      <div class="card"><div id="qHead"></div><div class="hgwrap"><div id="qBook"></div><div id="qOrd" class="ordp"></div></div></div>
      <div class="card"><b data-en="Today · key figures">당일 시세 · 투자 지표</b><div id="qInfo"></div></div>
     </div>
+    <div class="card"><div class="toolbar"><b data-en="Trades (1-minute)">체결 (1 분 단위)</b><span class="sp"></span><span id="qTrNote" class="note"></span></div>
+     <div class="tblbox" id="qTr"></div>
+     <div class="note" data-en="Source: Daum Finance public data. Each row = one minute: last price in that minute, change from the previous close, shares traded in that minute (bar: red = price up from the minute before, blue = down) and cumulative volume. N = Nextrade (NXT) hours (before 09:00 · after 15:30). Tick-by-tick trades have no public source, so 1-minute rows are shown.">자료: 다음 금융 공개 자료. 한 줄 = 1 분: 그 분의 마지막 체결가 · 전일 대비 · 그 1 분 거래량 (막대: 빨강 = 바로 앞 분보다 오름, 파랑 = 내림) · 누적 거래량. N = 넥스트레이드 (NXT) 시간대 (09:00 전 · 15:30 뒤). 건별 체결은 공개 출처가 없어 1 분 단위로 보입니다.</div></div>
     <div class="card"><div class="toolbar"><b data-en="Investor trading trend">투자자별 매매동향</b>
       <span class="seg" id="qFlowDays"><button data-d="5" data-en="5 d">5 일</button><button data-d="20" class="on" data-en="20 d">20 일</button><button data-d="60" data-en="60 d">60 일</button></span>
       <span class="seg" id="qFlowUnit"><button data-u="amt" class="on" data-en="Amount">금액</button><button data-u="qty" data-en="Shares">수량</button></span>
@@ -2161,6 +2167,8 @@ async function quoteLoad(first){
   if (first){ $("qTitle").textContent = stName(c) + " (" + c + ")"; $("qNews").innerHTML = '<div class="note">' + L("받는 중…", "Loading…") + '</div>';
     call("news_stock", c, 1).then(function(r){ if (NCODE === c) $("qNews").innerHTML = r.ok ? (r.result.items.slice(0, 8).map(nItem).join("") || L("자료 없음", "No data")) : esc(r.error); }); }
   if (first){ flowLoad(c); brokerLoad(c); shortLoad(c); ordAccounts(); }
+  if (first) $("qTr").innerHTML = '<div class="note">' + L("받는 중…", "Loading…") + '</div>';
+  trLoad(c);                                   // 1 분 단위 체결 (다음 금융, 서버 쪽 15 초 보관)
   var r = await call("quote_board", c); if (VIEW !== "quote" || NCODE !== c) return;
   if (r.ok) drawQuote(r.result); else $("qTime").textContent = r.error;
   QTIMER = setTimeout(function(){ quoteLoad(false); }, r.ok && r.result.market === "OPEN" ? 7000 : 60000);   // 장중 7 초 (장중 감시와 같음) · 장 마감 뒤 60 초
@@ -2177,14 +2185,33 @@ function drawQuote(q){
     return '<tr><td class="k">' + esc(t.key) + '</td><td class="v ' + c3 + '">' + esc(t.value) + '</td></tr>'; }).join("") + '</table>';
 }
 $("qRefresh").addEventListener("click", function(){ quoteLoad(true); });
+// ---- 1 분 단위 체결 (v0.9.10, sfm_news.trades_1m = 다음 금융 공개 자료). 건별 체결은 공개 출처가 없어 1 분 단위 (2026-12-11 조사)
+async function trLoad(c){
+  var r = await call("trades_1m", c, 30); if (VIEW !== "quote" || NCODE !== c) return;
+  if (!r.ok){ $("qTr").innerHTML = '<div class="note">' + esc(r.error) + '</div>'; return; }
+  var d = r.result, it = d.items || [];
+  if (!it.length){ $("qTr").innerHTML = '<div class="note">' + L("자료 없음", "No data") + '</div>'; $("qTrNote").textContent = ""; return; }
+  $("qTrNote").textContent = it[0].date + " · " + L("받은 시각 ", "at ") + d.time;
+  var mx = 1; it.forEach(function(x){ mx = Math.max(mx, x.vol || 0); });
+  var h = '<table class="trd"><tr><th class="l">' + L("시각", "Time") + '</th><th>' + L("체결가", "Price") + '</th><th>' + L("전일 대비", "Change") + '</th><th class="l">'
+    + L("1 분 거래량", "1-min volume") + '</th><th>' + L("누적 거래량", "Cum. volume") + '</th></tr>';
+  it.forEach(function(x, j){ var pv = it[j + 1], mv = pv ? U(x.price - pv.price) : "", w = Math.round((x.vol || 0) / mx * 100),
+      col = mv === "up" ? "229,72,77" : mv === "dn" ? "59,130,246" : "127,127,127";
+    h += '<tr' + (x.nxt ? ' class="nx"' : "") + '><td class="l">' + esc(x.time) + (x.nxt ? '<span class="xk" title="' + L("넥스트레이드 (NXT) 시간대", "Nextrade (NXT) hours") + '">N</span>' : "") + '</td>'
+      + '<td class="' + U(x.change) + '">' + N(x.price) + '</td><td class="' + U(x.change) + '">' + (x.change > 0 ? "+" : "") + N(x.change) + ' (' + P(x.rate) + ')</td>'
+      + '<td class="l" style="background:linear-gradient(to right, rgba(' + col + ',.26) ' + w + '%, transparent ' + w + '%)">' + N(x.vol) + '</td><td>' + N(x.acc) + '</td></tr>'; });
+  $("qTr").innerHTML = h + '</table>';
+}
 // ------------------------------------------------------------ 호가창 (현재가 (호가) 탭 · 일봉 차트 옆 같이 씀)
 //  상한가 → 매도 호가 (높은 값 먼저, 파랑 막대) → K = KRX 체결가 · N = NXT 체결가 → 매수 호가 (빨강 막대) → 하한가 → 잔량 합계.
 //  막대 길이 = 잔량 / 가장 큰 잔량. 현재가 줄 = 테두리, 고른 가격 줄 = 노란 바탕. 줄을 누르면 그 가격이 주문 계산 칸에 들어감.
-//  자료 = sfm_news.quote_board (네이버 공개 호가 = 매도 · 매수 각 5 단계. 10 단계 자료가 오면 10 단계까지 그림)
-var QLAST = null;
+//  자료 = sfm_news.quote_board (네이버 공개 호가 = 매도 · 매수 각 5 단계. 10 단계 자료가 오면 [10 호가] 에서 10 단계까지 그림)
+//  [5 호가 | 10 호가] 단추 (v0.9.10, 기억): 10 호가 공개 자료를 못 찾아 (2026-12-12 네이버 모바일 · 새 PC 화면 · 다음 · 토스 시험) 자료가 5 단계면 '자료 없음' 안내
+var QLAST = null, HGN = 5;
+try { HGN = localStorage.getItem("sfm_hgn") === "10" ? 10 : 5; } catch(e){}
 function hogaHTML(q){
   var prev = +q.prev || 0, cur = q.krx && q.krx.price ? q.krx.price : nnum(q.price), mx = 1, pk = ORD.price;
-  var S = (q.sell || []).slice(0, 10), B = (q.buy || []).slice(0, 10);
+  var S = (q.sell || []).slice(-HGN), B = (q.buy || []).slice(0, HGN);   // 매도는 높은 값 먼저라 현재가에 가까운 뒤쪽 HGN 단계
   function pq(x){ return [x.p != null ? x.p : nnum(x.price), x.q != null ? x.q : nnum(x.qty)]; }
   S.concat(B).forEach(function(x){ mx = Math.max(mx, pq(x)[1]); });
   function row(x, side){ var v = pq(x), w = Math.round(v[1] / mx * 100);
@@ -2193,7 +2220,10 @@ function hogaHTML(q){
   function lim(p, cls, ko, en, ar){ return p ? '<tr class="lim ' + cls + (p === pk ? " pick" : "") + '" data-p="' + p + '"><td colspan="2">' + L(ko, en) + ' ' + ar + ' <b>' + N(p) + '</b></td></tr>' : ""; }
   function xn(k, col, o, nm){ return o && o.price ? '<tr class="xn" title="' + nm + '"><td class="hp ' + U(o.price - prev) + '"><span class="xk" style="background:' + col + '">' + k + '</span>' + N(o.price)
     + '</td><td class="hq note">' + L("거래량 ","Vol ") + volS(o.vol) + '</td></tr>' : ""; }
-  return '<table class="hoga">' + lim(q.upper, "u", "상한가", "Upper limit", "↑")
+  var lv = Math.max((q.sell || []).length, (q.buy || []).length);
+  return '<div class="seg hgn"><button data-hn="5"' + (HGN === 5 ? ' class="on"' : "") + '>' + L("5 호가","5 levels") + '</button><button data-hn="10"' + (HGN === 10 ? ' class="on"' : "") + '>' + L("10 호가","10 levels") + '</button></div>'
+    + (HGN === 10 && lv < 10 ? '<div class="note">' + L("10 호가: 자료 없음 - 공개 자료는 " + lv + " 단계만 있어 " + lv + " 단계로 보입니다.", "10 levels: no data - public data has only " + lv + " levels, shown as is.") + '</div>' : "")
+    + '<table class="hoga">' + lim(q.upper, "u", "상한가", "Upper limit", "↑")
     + S.map(function(x){ return row(x, "s"); }).join("")
     + xn("K", "#0f9488", q.krx, L("K = KRX 체결가 · 거래량", "K = KRX last price · volume")) + xn("N", "#ea7a12", q.nxt, L("N = NXT (넥스트레이드) 체결가 · 거래량", "N = NXT (Nextrade) last price · volume"))
     + (q.mid && q.mid.price ? '<tr class="xn"><td class="hp note">' + L("중간가 ","Mid ") + N(q.mid.price) + '</td><td class="hq"></td></tr>' : "")
@@ -2204,7 +2234,10 @@ function hogaHTML(q){
 // 거래량 짧게: 만 · 억 (한) / K · M (EN)
 function volS(v){ v = +v || 0; return LANG === "en" ? (v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "K" : N(v)) : (v >= 1e8 ? (v / 1e8).toFixed(1) + "억" : v >= 1e4 ? N(Math.round(v / 1e4)) + "만" : N(v)); }
 function hogaMark(){ Array.prototype.forEach.call(document.querySelectorAll("table.hoga tr[data-p]"), function(r){ r.classList.toggle("pick", +r.dataset.p === ORD.price); }); }
-function hogaClick(e){ var tr = e.target.closest("tr[data-p]"); if (tr) ordSetPrice(+tr.dataset.p); }
+function hogaClick(e){ var hb = e.target.closest("button[data-hn]");
+  if (hb){ HGN = +hb.dataset.hn === 10 ? 10 : 5; try { localStorage.setItem("sfm_hgn", String(HGN)); } catch(x){}
+    if (QLAST) $("qBook").innerHTML = hogaHTML(QLAST); drawDayHoga(); return; }
+  var tr = e.target.closest("tr[data-p]"); if (tr) ordSetPrice(+tr.dataset.p); }
 $("qBook").addEventListener("click", hogaClick);
 
 // ---- 호가창 차트 옆에 (⚙ 차트 설정에서 켬 · 기억): 차트 칸 폭 1000 px 이상 · 국내 종목 · 전체 화면이 아닐 때. 장중 7 초 · 마감 뒤 60 초

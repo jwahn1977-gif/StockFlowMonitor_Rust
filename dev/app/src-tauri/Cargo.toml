@@ -1,6 +1,6 @@
 [package]
 name = "stockflowmonitor-rs"
-version = "0.9.10"
+version = "0.9.11"
 description = "StockFlowMonitor RS - 수급 평단 · 타점 분석 (Rust 판)"
 edition = "2021"
 default-run = "stockflowmonitor-rs"

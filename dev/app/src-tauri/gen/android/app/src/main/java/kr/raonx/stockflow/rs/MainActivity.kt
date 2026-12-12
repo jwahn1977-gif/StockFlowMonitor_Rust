@@ -1,0 +1,92 @@
+package kr.raonx.stockflow.rs
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Color
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.widget.Toast
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+
+class MainActivity : TauriActivity() {
+  override fun onCreate(savedInstanceState: Bundle?) {
+    // 상태 표시줄 · 아래 탐색 막대: 화면 바탕색 (#0F172A) 위에 밝은 아이콘 (파이썬판 테마와 같은 모양)
+    enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+    super.onCreate(savedInstanceState)
+    // targetSdk 35 이상은 화면을 상태 표시줄 · 아래 탐색 막대 밑까지 그린다 → 맨 윗줄 메뉴 (☰ · 탭 줄) 가 시계 · 배터리 줄에 가려 안 보이고 눌리지 않음.
+    // 파이썬판 MainActivity.java 와 같은 방법: 화면 (WebView) 을 담는 바깥 틀에 상태 표시줄 · 노치 · 탐색 막대 · 자판 높이만큼 여백을 준다.
+    val box = findViewById<View>(android.R.id.content)
+    box.setBackgroundColor(0xFF0F172A.toInt())
+    box.setOnApplyWindowInsetsListener { v, ins ->
+      if (Build.VERSION.SDK_INT >= 30) {
+        val i = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+        v.setPadding(i.left, i.top, i.right, i.bottom)
+      } else {
+        @Suppress("DEPRECATION")
+        v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom)
+      }
+      ins
+    }
+    box.requestApplyInsets()                                  // 여백을 바로 다시 계산
+  }
+
+  // 화면이 부르는 휴대폰 기능 - 파이썬판 MainActivity.java 의 Bridge 와 같은 이름 (window.SFMA)
+  override fun onWebViewCreate(webView: WebView) {
+    super.onWebViewCreate(webView)
+    webView.addJavascriptInterface(Bridge(), "SFMA")
+  }
+
+  inner class Bridge {
+    /** 휴대폰 백그라운드 감시 (앱을 내려도 도는 알림 감시 서비스) - Rust 판에는 아직 없음 */
+    @JavascriptInterface
+    fun bgState(): Boolean = false
+
+    @JavascriptInterface
+    fun bgToggle(): Boolean {
+      runOnUiThread {
+        Toast.makeText(this@MainActivity, "Rust 판 휴대폰 앱에는 백그라운드 감시가 아직 없습니다 (앱이 켜져 있는 동안만 알림을 확인 · 기록)",
+          Toast.LENGTH_LONG).show()
+      }
+      return false
+    }
+
+    /** 차트 [⛶ 전체 화면]: on = 가로 모드 (센서 따라 좌우), off = 원래대로 (기기 설정 따름) */
+    @JavascriptInterface
+    fun setLandscape(on: Boolean) {
+      runOnUiThread {
+        requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+      }
+    }
+
+    /** 주문 계산 칸 [증권사 앱 열기]: 종목 코드 · 수량 · 가격 글을 클립보드에 넣음 */
+    @JavascriptInterface
+    fun copyText(text: String) {
+      runOnUiThread {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("StockFlowMonitor", text))
+      }
+    }
+
+    /** 쉼표로 이은 패키지 가운데 설치된 첫 앱을 엶. 연 패키지 이름, 없으면 "" (매니페스트 queries 에 적은 패키지만 보임).
+     *  주문은 사용자가 그 증권사 앱에서 직접 한다. */
+    @JavascriptInterface
+    fun openApp(pkgs: String): String {
+      for (pk in pkgs.split(",")) {
+        val p = pk.trim()
+        val go = packageManager.getLaunchIntentForPackage(p) ?: continue
+        go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runOnUiThread { startActivity(go) }
+        return p
+      }
+      return ""
+    }
+  }
+}

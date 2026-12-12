@@ -1,0 +1,88 @@
+//! 평단 식 검증 (파이썬판 tests/test_core.py 를 옮김) - 기준 엑셀 화면(삼성전자평단 시트, 11/30 ~ 12/09 행)의 값과 대조
+use serde_json::{json, Value};
+use sfm_rs_lib::engine as c;
+
+const PX: [f64; 8] = [191100.0, 194800.0, 195700.0, 200500.0, 190900.0, 186100.0, 181500.0, 182400.0];
+const FR: [f64; 8] = [5325042.0, 3194658.0, 1058446.0, 1966214.0, -2262327.0, -1204146.0, -92000.0, -137000.0];
+const IN: [f64; 8] = [-1050190.0, -259984.0, 505683.0, 1541220.0, 1753183.0, -174871.0, 144000.0, -107000.0];
+const PE: [f64; 8] = [-4172339.0, -2788603.0, -1497907.0, -3312609.0, 714660.0, 1264431.0, 0.0, 0.0];
+const F_REF: [f64; 8] = [186476.0, 188692.0, 189260.0, 190731.0, 190731.0, 190731.0, 190731.0, 190731.0];
+const I_REF: [f64; 8] = [211956.0, 211956.0, 211517.0, 210679.0, 209103.0, 209103.0, 208922.0, 208922.0];
+const P_REF: [f64; 8] = [238333.0, 238333.0, 238333.0, 238333.0, 237888.0, 237041.0, 237041.0, 237041.0];
+
+/// 첫 행 뒤의 (평단, Q) 를 알고 있을 때 나머지 행을 같은 식으로 잇는다
+fn seeded(avg0: f64, q0: f64, px: &[f64], nets: &[f64]) -> Vec<f64> {
+    let (mut avg, mut q, mut out) = (avg0, q0, vec![avg0]);
+    for (p, n) in px[1..].iter().zip(nets[1..].iter()) {
+        if *n > 0.0 {
+            avg = (avg * q + p * n) / (q + n);
+            q += n;
+        } else {
+            q = (q + n).max(0.0);
+        }
+        out.push(avg);
+    }
+    out
+}
+
+fn check(got: &[f64], r: &[f64], tol: f64) {
+    for (g, r) in got.iter().zip(r.iter()) {
+        assert!((g - r).abs() / r <= tol, "{got:?} vs {r:?}");
+    }
+}
+
+#[test]
+fn foreign() {
+    check(&seeded(186476.0, 8805492.0, &PX, &FR), &F_REF, 1e-5);
+}
+
+#[test]
+fn inst() {
+    check(&seeded(211956.0, 18219563.0 + 259984.0, &PX, &IN), &I_REF, 3e-4);
+}
+
+#[test]
+fn indiv() {
+    check(&seeded(238333.0, 75460000.0 + 7599119.0, &PX, &PE), &P_REF, 3e-4);
+}
+
+#[test]
+fn series_same_formula() {
+    let (a, q) = c::avg_cost_series(&[100.0, 110.0, 120.0, 90.0, 80.0], &[10.0, 10.0, -5.0, 0.0, 15.0]);
+    assert_eq!(a[0], Some(100.0));
+    assert!((a[1].unwrap() - 105.0).abs() < 1e-7);
+    assert!((a[2].unwrap() - 105.0).abs() < 1e-7);
+    assert!((a[4].unwrap() - (105.0 * 15.0 + 80.0 * 15.0) / 30.0).abs() < 1e-7);
+    assert_eq!(q, vec![10.0, 20.0, 15.0, 15.0, 30.0]);
+}
+
+#[test]
+fn reset() {
+    let (a, q) = c::avg_cost_series(&[100.0, 110.0, 90.0], &[10.0, -20.0, 5.0]);
+    assert_eq!(q[1], 0.0);
+    assert_eq!(a[2], Some(90.0));
+}
+
+#[test]
+fn signals() {
+    let px = [100, 100, 101, 104, 106, 103, 98, 97];
+    let fr = [10, 0, 0, 5, 5, 0, -3, 0];
+    let rows: Vec<Value> = px
+        .iter()
+        .zip(fr.iter())
+        .enumerate()
+        .map(|(i, (p, f))| {
+            json!({"date": format!("202601{:02}", i + 1), "open": p, "high": p + 1, "low": p - 1, "close": p,
+                   "volume": 1000, "frgn": f, "inst": 0, "indiv": -f})
+        })
+        .collect();
+    let r = c::analyze(&rows, &Value::Null);
+    let kinds: Vec<(String, String)> = r["signals"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| (s["date"].as_str().unwrap().to_string(), s["type"].as_str().unwrap().to_string()))
+        .collect();
+    assert!(kinds.contains(&("20260104".into(), "BUY".into())), "{kinds:?}");
+    assert!(kinds.contains(&("20260107".into(), "SELL".into())), "{kinds:?}");
+}

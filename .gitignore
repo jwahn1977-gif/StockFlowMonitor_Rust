@@ -1,0 +1,17 @@
+# StockFlowMonitor_Rust (Tauri 판) — GitHub 에 올리지 않는 것
+config/
+work/
+release/
+# 빌드 중간물
+dev/app/node_modules/
+dev/app/src-tauri/target/
+dev/app/src-tauri/gen/android/.gradle/
+dev/app/src-tauri/gen/android/.kotlin/
+dev/app/src-tauri/gen/android/build/
+dev/app/src-tauri/gen/android/app/build/
+dev/app/src-tauri/gen/android/buildSrc/.gradle/
+dev/app/src-tauri/gen/android/buildSrc/build/
+dev/app/src-tauri/gen/android/local.properties
+dev/app/src-tauri/gen/android/app/src/main/jniLibs/
+__pycache__/
+*.pyc

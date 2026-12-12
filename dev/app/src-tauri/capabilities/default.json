@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "주 창 기본 권한 (앱 자체 명령 api 는 기본으로 허용)",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

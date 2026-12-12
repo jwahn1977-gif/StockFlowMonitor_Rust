@@ -393,15 +393,26 @@ pub fn read_json_file(p: &std::path::Path) -> Option<Value> {
 
 /// JSON 파일 쓰기 (.tmp 에 쓴 뒤 바꿔 넣기). indent = None 이면 한 줄
 pub fn write_json_file(p: &std::path::Path, v: &Value, pretty: bool) -> Result<(), String> {
+    let txt = if pretty { serde_json::to_string_pretty(v) } else { serde_json::to_string(v) }.map_err(|e| format!("TypeError: {e}"))?;
+    write_text_atomic(p, &txt)
+}
+
+/// 글자 파일을 .<번호>.tmp 에 다 쓴 뒤 rename 으로 바꿔 넣는다 (쓰는 중에 앱이 죽어도 원본이 깨지지 않음).
+/// 2026-12-12 검토 R1: tmp 이름에 번호를 붙여 두 스레드가 같은 파일을 써도 서로의 tmp 를 덮지 않게.
+pub fn write_text_atomic(p: &std::path::Path, txt: &str) -> Result<(), String> {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| format!("OSError: {e}"))?;
     }
-    let txt = if pretty { serde_json::to_string_pretty(v) } else { serde_json::to_string(v) }.map_err(|e| format!("TypeError: {e}"))?;
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let mut tmp = p.as_os_str().to_owned();
-    tmp.push(".tmp");
+    tmp.push(format!(".{}.{n}.tmp", std::process::id()));
     let tmp = std::path::PathBuf::from(tmp);
     std::fs::write(&tmp, txt).map_err(|e| format!("OSError: {e}"))?;
-    std::fs::rename(&tmp, p).map_err(|e| format!("OSError: {e}"))
+    std::fs::rename(&tmp, p).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("OSError: {e}")
+    })
 }
 
 /// 경로 글자 (파이썬 os.path.join 결과와 같은 꼴)

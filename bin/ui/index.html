@@ -897,7 +897,7 @@ function ready(){
     if (window.pywebview && window.pywebview.api && window.pywebview.api.info) return fin();
     window.addEventListener("pywebviewready", fin);
     if (location.protocol !== "file:")
-      fetch("/api/info", {method:"POST", body:"[]"}).then(function(r){
+      fetch("/api/info", {method:"POST", headers: apiHead(), body:"[]"}).then(function(r){
         if (r.ok && (r.headers.get("Content-Type") || "").indexOf("json") >= 0){ SERVER = true; fin(); } }).catch(function(){});
   });
 }
@@ -914,12 +914,17 @@ function netShow(e){   // 도구 띠 오른쪽 (#msg): 한국어 알림 + [다�
   $("msgRetry").onclick = function(){ busy(L("다시 읽는 중…","Reloading…")); if (!BOOTED) location.reload(); else if (VIEW === "day") (CODE ? select(CODE, false) : loadAll(false)); else { busy(""); setView(VIEW); } };
 }
 var SERVER = false, TAURI = false;
+// 앱 안 서버 API 토큰 (2026-12-12 검토 P1): 주소 끝 #t=... 로 받아 탭이 살아 있는 동안 sessionStorage 에 둔다. 서버는 X-SFM-Token 이 맞을 때만 답한다.
+var SFMTOK = (function(){ var m = /[#&]t=([A-Za-z0-9_\-]+)/.exec(location.hash || ""), t = m ? m[1] : "";
+  try { if (t) sessionStorage.setItem("sfm_t", t); else t = sessionStorage.getItem("sfm_t") || ""; } catch(e){}
+  return t; })();
+function apiHead(){ return {"Content-Type": "application/json", "X-SFM-Token": SFMTOK}; }
 async function call(name){
   var args = Array.prototype.slice.call(arguments, 1);
   if (TAURI) return window.__TAURI__.core.invoke("api", {name: name, args: args});
   if (!SERVER) return window.pywebview.api[name].apply(null, args);
   for (var k = 0; ; k++){
-    try { var r = await fetch("/api/" + name, {method:"POST", body:JSON.stringify(args)}); return await r.json(); }
+    try { var r = await fetch("/api/" + name, {method:"POST", headers: apiHead(), body:JSON.stringify(args)}); return await r.json(); }
     catch(e){
       if (!netErr(e)) throw e;
       if (CALL_WR[name] || k >= 2){ var x = new Error(String(e && e.message || e)); x.sfmNet = true; x.sfmCall = name; throw x; }
@@ -2123,9 +2128,17 @@ var DRAW_STORE = {load:function(k){ return call("drawings_get", k).then(function
   save:function(k, items){ call("drawings_set", k, items).then(function(r){ if (!r.ok) busy(r.error); }); }};
 
 // ------------------------------------------------------------ 뉴스 · 공시 · 시황 뉴스 · 현재가 (sfm_news)
-var NCODE = null, NTAB = "news", NPAGE = 1, MCAT = "mainnews", QTIMER = null;
+var NCODE = null, NTAB = "news", NPAGE = 1, MCAT = "mainnews", QTIMER = null, QSEQ = 0;
 function krCode(){ var c = NCODE || CODE; return c && /^[0-9][0-9A-Z]{5}$/.test(c) ? c : null; }
 function stName(c){ return (OV.filter(function(o){ return o.code === c; })[0] || {}).name || (CUR && CODE === c && CUR.name) || c; }
+// 휴대폰 (Rust 판): 앱 밖 링크 (뉴스 원문 등) 는 휴대폰 브라우저로 (2026-12-12 검토 R2). SFMA.openUrl 이 없는 곳 (PC · 파이썬판) 은 원래대로
+document.addEventListener("click", function(e){
+  var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+  if (!a || !window.SFMA || typeof window.SFMA.openUrl !== "function") return;
+  var u = a.href || "";
+  if (!/^https?:/i.test(u) || u.indexOf(location.origin + "/") === 0) return;
+  e.preventDefault(); window.SFMA.openUrl(u);
+}, true);
 function nItem(it){ return '<div class="ni"><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a><div class="meta">' + esc(it.office) + ' · ' + esc(it.time) + '</div>' + (it.summary ? '<div class="sum">' + esc(it.summary) + '</div>' : '') + '</div>'; }
 async function newsLoad(more){
   var c = krCode(); NCODE = c; if (!more) NPAGE = 1;
@@ -2161,7 +2174,8 @@ $("nList").addEventListener("click", async function(e){ var a = e.target.closest
 $("discClose").addEventListener("click", function(){ $("discBox").style.display = "none"; $("discFrame").srcdoc = ""; });
 
 async function quoteLoad(first){
-  clearTimeout(QTIMER); if (VIEW !== "quote") return;
+  clearTimeout(QTIMER); QTIMER = null; if (VIEW !== "quote") return;
+  var my = ++QSEQ;                             // 2026-12-12 검토 P6: 받는 중에 다시 부르면 앞 호출은 타이머를 걸지 않음 (주기가 겹쳐 쌓이지 않게)
   var c = krCode(); NCODE = c;
   if (!c){ $("qTitle").textContent = L("국내 종목을 목록에서 고르세요", "Pick a Korean stock"); $("qHead").innerHTML = $("qBook").innerHTML = $("qOrd").innerHTML = $("qInfo").innerHTML = $("qNews").innerHTML = $("qFlow").innerHTML = $("qFlowSum").innerHTML = $("qBrk").innerHTML = $("qSh").innerHTML = $("qShSum").innerHTML = ""; return; }
   if (first){ $("qTitle").textContent = stName(c) + " (" + c + ")"; $("qNews").innerHTML = '<div class="note">' + L("받는 중…", "Loading…") + '</div>';
@@ -2169,7 +2183,7 @@ async function quoteLoad(first){
   if (first){ flowLoad(c); brokerLoad(c); shortLoad(c); ordAccounts(); }
   if (first) $("qTr").innerHTML = '<div class="note">' + L("받는 중…", "Loading…") + '</div>';
   trLoad(c);                                   // 1 분 단위 체결 (다음 금융, 서버 쪽 15 초 보관)
-  var r = await call("quote_board", c); if (VIEW !== "quote" || NCODE !== c) return;
+  var r = await call("quote_board", c); if (my !== QSEQ || VIEW !== "quote" || NCODE !== c) return;
   if (r.ok) drawQuote(r.result); else $("qTime").textContent = r.error;
   QTIMER = setTimeout(function(){ quoteLoad(false); }, r.ok && r.result.market === "OPEN" ? 7000 : 60000);   // 장중 7 초 (장중 감시와 같음) · 장 마감 뒤 60 초
 }

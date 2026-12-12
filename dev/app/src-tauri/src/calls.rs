@@ -219,26 +219,17 @@ fn set_options(start: &Value, rule: &Value) -> Value {
         if st.len() == 8 {
             s["start"] = json!(st);
         }
+        // 기본 규칙에 있는 값만 받고, 형 · 범위를 engine::clean_rule 로 맞춘다 (2026-12-12 검토 P5, 파이썬 set_options 와 같음)
         let defr = engine::default_settings()["rule"].clone();
-        if let Some(m) = rule.as_object() {
+        let mut merged = s["rule"].clone();
+        if let (Some(m), Some(mo)) = (rule.as_object(), merged.as_object_mut()) {
             for (k, v) in m {
-                let Some(d) = defr.get(k) else { continue };
-                let cast = if d.is_i64() || d.is_u64() {
-                    // 파이썬 int(v): 정수 · 실수 (자름) · 정수 글자만
-                    match v {
-                        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().map(|x| x.trunc() as i64)).map(|x| json!(x)),
-                        Value::String(t) => t.trim().parse::<i64>().ok().map(|x| json!(x)),
-                        Value::Bool(b) => Some(json!(*b as i64)),
-                        _ => None,
-                    }
-                } else {
-                    as_f(v).map(fnum)
-                };
-                if let Some(c) = cast {
-                    s["rule"][k.as_str()] = c;
+                if defr.get(k).is_some() {
+                    mo.insert(k.clone(), v.clone());
                 }
             }
         }
+        s["rule"] = engine::clean_rule(&merged);
         json!({"ok": true, "settings": s.clone()})
     })
 }
@@ -434,7 +425,8 @@ pub fn dispatch(name: &str, args: &[Value]) -> Value {
         "sector_flow" => ok(us::sector_flow(&a(0).as_array().cloned().unwrap_or_default(), int_or(a(1), 5))),
         "sector_fav" => locked(|| wrap(us::sector_fav(a(0)))),
         // ---- 계좌 평단 (사용자가 넣은 매매 기록, 이 PC · 앱 전용 저장소에만)
-        "portfolio" => locked(|| ok(portfolio::summary(&or(a(0), Value::Null)))),
+        // 시세를 받는 동안 잠금을 쥐지 않음 (2026-12-12 검토 R8 · P3). 계좌 파일은 tmp + rename 으로 저장되어 읽기만은 안전
+        "portfolio" => ok(portfolio::summary(&or(a(0), Value::Null))),
         "pf_history" => wrap_ve(portfolio::history(&or(a(0), Value::Null))),
         "pf_price" => wrap_ve(portfolio::price_at(a(0), a(1))),
         "pf_fee" => ok(portfolio::fee_quote(a(0), a(1), a(2), a(3), a(4))),

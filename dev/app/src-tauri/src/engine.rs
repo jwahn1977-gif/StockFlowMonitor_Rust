@@ -68,10 +68,27 @@ pub fn is_kr(code: &str) -> bool {
     code.chars().count() == 6 && code.chars().next().map_or(false, |c| c.is_ascii_digit())
 }
 
+fn read_settings_obj(p: &std::path::Path) -> Option<Map<String, Value>> {
+    let t = std::fs::read_to_string(p).ok()?;
+    match serde_json::from_str::<Value>(t.trim_start_matches('\u{feff}')) {
+        Ok(Value::Object(u)) => Some(u),
+        _ => None,
+    }
+}
+
+fn bak_path(p: &std::path::Path) -> PathBuf {
+    let mut b = p.as_os_str().to_owned();
+    b.push(".bak");
+    PathBuf::from(b)
+}
+
 pub fn load_settings() -> Value {
     let mut s = default_settings();
-    if let Ok(t) = std::fs::read_to_string(config_path()) {
-        if let Ok(Value::Object(u)) = serde_json::from_str::<Value>(t.trim_start_matches('\u{feff}')) {
+    let p = config_path();
+    // 깨진 설정 → 마지막으로 잘 저장된 .bak (관심 종목이 사라지지 않게, 2026-12-12 검토 R1 · P4)
+    let got = if p.exists() { read_settings_obj(&p).or_else(|| read_settings_obj(&bak_path(&p))) } else { None };
+    {
+        if let Some(u) = got {
             for (k, v) in u {
                 if k == "rule" {
                     if let (Some(r), Value::Object(vm)) = (s["rule"].as_object_mut(), v) {
@@ -90,11 +107,43 @@ pub fn load_settings() -> Value {
 
 pub fn save_settings(s: &Value) -> Result<(), String> {
     let p = config_path();
-    if let Some(d) = p.parent() {
-        std::fs::create_dir_all(d).map_err(|e| format!("OSError: {e}"))?;
-    }
     let txt = serde_json::to_string_pretty(s).map_err(|e| e.to_string())?;
-    std::fs::write(&p, txt).map_err(|e| format!("OSError: {e}"))
+    if read_settings_obj(&p).is_some() {
+        let _ = std::fs::copy(&p, bak_path(&p));            // 바꾸기 전의 잘 읽히는 판을 .bak 으로
+    }
+    write_text_atomic(&p, &txt)                              // .tmp + rename (검토 R1)
+}
+
+/// 규칙 값의 허용 범위 (2026-12-12 검토 P5: 기간 0 → 0 으로 나누기). 파이썬 sfm_core.RULE_RANGE 와 같음
+const RULE_RANGE: [(&str, f64, f64); 8] = [("flat_days", 1.0, 60.0), ("near_pct", 0.0, 50.0), ("vol_window", 1.0, 250.0),
+    ("vol_mult", 0.0, 20.0), ("flow_days", 1.0, 250.0), ("mfi_days", 1.0, 250.0), ("exit_pct", -50.0, 50.0), ("min_score", 0.0, 10.0)];
+
+/// 규칙 값을 기본값의 형 (정수 · 실수) 으로 바꾸고 범위 안으로 묶는다. 바꿀 수 없는 값은 기본값 (파이썬 clean_rule)
+pub fn clean_rule(rule: &Value) -> Value {
+    let def = default_settings()["rule"].clone();
+    let mut r = def.clone();
+    if let Some(m) = rule.as_object() {
+        for (k, v) in m {
+            let Some(d) = def.get(k) else {
+                r[k.as_str()] = v.clone();
+                continue;
+            };
+            let Some(x) = as_f(v) else { continue };
+            if x.is_nan() {
+                continue;
+            }
+            let (lo, hi) = RULE_RANGE.iter().find(|t| t.0 == k).map(|t| (t.1, t.2)).unwrap_or((x, x));
+            if d.is_i64() || d.is_u64() {
+                if !x.is_finite() {
+                    continue;
+                }
+                r[k.as_str()] = json!((x.trunc()).clamp(lo, hi) as i64);
+            } else {
+                r[k.as_str()] = fnum(x.clamp(lo, hi));
+            }
+        }
+    }
+    r
 }
 
 // ---------------------------------------------------------------- 자료 수집
@@ -251,7 +300,7 @@ pub fn fetch_rows(code: &str, start: &str, use_cache_sec: u64) -> Result<Value, 
     }
     let data = json!({"code": code, "start": start, "fetched": now_fmt("%Y-%m-%d %H:%M:%S"), "rows": rows});
     if let Ok(t) = serde_json::to_string(&data) {
-        let _ = std::fs::write(&path, t);
+        let _ = write_text_atomic(&path, &t);                // 검토 R1 · P7
     }
     Ok(data)
 }
@@ -294,7 +343,9 @@ pub fn period_rows(code: &str, unit: &str, use_cache_sec: u64) -> Result<Value, 
     if use_cache_sec > 0 && path.exists() {
         let age = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()).and_then(|t| t.elapsed().ok());
         if age.map_or(false, |a| a.as_secs_f64() < use_cache_sec as f64) {
-            return read_json(&path);
+            if let Ok(d) = read_json(&path) {
+                return Ok(d);                                // 깨진 캐시면 새로 받음 (검토 R5)
+            }
         }
     }
     let rows = match fetch_period(code, unit) {
@@ -309,7 +360,7 @@ pub fn period_rows(code: &str, unit: &str, use_cache_sec: u64) -> Result<Value, 
         }
     };
     let data = json!({"code": code, "unit": unit, "fetched": now_fmt("%Y-%m-%d %H:%M:%S"), "rows": rows});
-    std::fs::write(&path, pydumps(&data, false)).map_err(|e| format!("OSError: {e}"))?;
+    write_text_atomic(&path, &pydumps(&data, false))?;     // 검토 R1 · P7
     Ok(data)
 }
 
@@ -438,12 +489,7 @@ struct Sig {
 
 /// 일별 자료 → 평단 · 지표 · 신호 · 백테스트
 pub fn analyze(rows: &[Value], rule: &Value) -> Value {
-    let mut rr = default_settings()["rule"].clone();
-    if let Some(m) = rule.as_object() {
-        for (k, v) in m {
-            rr[k.as_str()] = v.clone();
-        }
-    }
+    let rr = clean_rule(rule);                               // 범위 검사 (검토 P5)
     let gf = |k: &str| as_f(&rr[k]).unwrap_or(0.0);
     let (flat_days, vol_window, vol_mult, flow_days, mfi_days, exit_pct) =
         (gf("flat_days"), gf("vol_window") as usize, gf("vol_mult"), gf("flow_days") as usize, gf("mfi_days") as usize, gf("exit_pct"));

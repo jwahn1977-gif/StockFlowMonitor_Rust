@@ -354,16 +354,26 @@ pub fn summary(acc_id: &Value) -> Value {
     let all = list(&d, "trades");
     let trades: Vec<Value> = all.iter().filter(|t| !truthy(acc_id) || t["account"] == *acc_id).cloned().collect();
     let mut pos = positions(&trades);
-    let codes: Vec<String> = pos.iter().filter(|p| p["qty"].as_f64().unwrap_or(0.0) > 0.0).map(|p| vstr(&p["code"])).collect();
-    let (px, err) = quotes_all(&codes);
-    let tot = totals(&mut pos, &px);
-    let per: Vec<Value> = list(&d, "accounts")
+    let mut per_pos: Vec<(Value, usize, _)> = list(&d, "accounts")
         .iter()
         .map(|a| {
             let at: Vec<Value> = all.iter().filter(|t| t["account"] == a["id"]).cloned().collect();
-            let mut pp = positions(&at);
-            json!({"id": a["id"], "n": at.len(), "total": totals(&mut pp, &px)})
+            (a["id"].clone(), at.len(), positions(&at))
         })
+        .collect();
+    // 시세는 모든 계좌의 보유 종목으로 받는다 (2026-12-12 검토 P2: 한 계좌를 고르면 다른 계좌 평가액이 0 이 되던 것)
+    let mut cs = std::collections::BTreeSet::new();
+    for p in pos.iter().chain(per_pos.iter().flat_map(|x| x.2.iter())) {
+        if p["qty"].as_f64().unwrap_or(0.0) > 0.0 {
+            cs.insert(vstr(&p["code"]));
+        }
+    }
+    let codes: Vec<String> = cs.into_iter().collect();
+    let (px, err) = quotes_all(&codes);
+    let tot = totals(&mut pos, &px);
+    let per: Vec<Value> = per_pos
+        .iter_mut()
+        .map(|(id, n, pp)| json!({"id": id, "n": n, "total": totals(pp, &px)}))
         .collect();
     let mut tr = trades.clone();
     tr.sort_by(|a, b| (vstr(&b["date"]), vstr(&b["id"])).cmp(&(vstr(&a["date"]), vstr(&a["id"]))));

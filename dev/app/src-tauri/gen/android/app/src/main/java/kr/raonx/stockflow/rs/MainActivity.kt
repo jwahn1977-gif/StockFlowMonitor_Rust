@@ -58,6 +58,18 @@ class MainActivity : TauriActivity() {
       return false
     }
 
+    /** 뉴스 원문 등 앱 밖 주소 (http · https) 를 휴대폰 브라우저로 엶 (2026-12-12 검토 R2: 앱 WebView 가 네이버 페이지로 바뀌던 것).
+     *  화면 (index.html) 이 바깥 링크를 누를 때 부른다. 파이썬판은 MainActivity.java 의 shouldOverrideUrlLoading 이 같은 일을 함 */
+    @JavascriptInterface
+    fun openUrl(url: String): Boolean {
+      val u = android.net.Uri.parse(url)
+      if (u.scheme != "http" && u.scheme != "https") return false
+      runOnUiThread {
+        try { startActivity(Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+      }
+      return true
+    }
+
     /** 차트 [⛶ 전체 화면]: on = 가로 모드 (센서 따라 좌우), off = 원래대로 (기기 설정 따름) */
     @JavascriptInterface
     fun setLandscape(on: Boolean) {

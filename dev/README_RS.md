@@ -146,3 +146,5 @@ release\StockFlowMonitorRS\sfm_cli.exe analyze 005930 false
 ## 다시 맞춰야 할 것
 
 - 화면 사본 `bin\ui` 는 파이썬판 v0.9.5 시점 사본이다. 파이썬판 화면이 바뀌면 (원 세션의 화면 배치 개편 등) 다시 복사하고 위의 Tauri 연결 두 곳을 다시 넣는다.
+
+- (2026-12-12 오후, 빌드 전) 검토 고침: 설정 · 캐시 tmp+rename + 설정 .bak 복구 (R1 · R5), 규칙 값 범위 clean_rule (P5), 계좌 요약 모든 계좌 시세 · 잠금 없이 (P2 · R8), 휴대폰 바깥 링크 → 브라우저 SFMA.openUrl (R2). 파이썬판 dev\REVIEW_20261212.md.

@@ -188,14 +188,28 @@ table.book tr.b td.qq{text-align:left}
 table.book tr.tot td{color:var(--mut);font-size:.9em;border-bottom:0}
 table.qinfo{width:100%;border-collapse:collapse}table.qinfo td{padding:4px 8px;border-bottom:1px solid rgba(127,127,127,.15)}table.qinfo td.k{color:var(--mut)}table.qinfo td.v{text-align:right;font-variant-numeric:tabular-nums}
 /* 호가창 (현재가 (호가) 탭 · 일봉 차트 옆): 상한가 → 매도 (파랑 막대) → K · N 체결가 → 매수 (빨강 막대) → 하한가. 줄을 누르면 그 가격이 주문 계산 칸에 */
-.hgwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;margin-top:6px}
+.hgwrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px;align-items:start;margin-top:6px}
+@media (max-width:899px){.hgwrap{grid-template-columns:minmax(0,1fr)}}   /* 3 칸 호가창은 전체 폭, 주문 계산 칸은 아래 (v0.9.12) */
 table.hoga{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
 table.hoga td{padding:5px 6px;border-bottom:1px solid rgba(127,127,127,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-table.hoga td.hp{text-align:right;font-weight:700;width:54%}
-table.hoga td.hp small{display:block;font-size:.72em;font-weight:500;opacity:.85;line-height:1.1}
-table.hoga td.hq{text-align:left;padding-left:8px}
-table.hoga tr.s td.hq{background:linear-gradient(to right,rgba(59,130,246,.32) var(--w),rgba(59,130,246,.07) var(--w))}
-table.hoga tr.b td.hq{background:linear-gradient(to right,rgba(229,72,77,.30) var(--w),rgba(229,72,77,.06) var(--w))}
+table.hoga col.c1,table.hoga col.c3{width:32%}table.hoga col.c2{width:36%}
+table.hoga td.hp{text-align:center;font-weight:700;white-space:normal;line-height:1.2}   /* 자리가 모자라면 (큰 글자 · 좁은 폭) 등락률은 가격 아래 줄로 */
+table.hoga td.hp small{display:inline-block;font-size:.72em;font-weight:500;opacity:.85;margin-left:5px}
+table.hoga tr.xn td.note{white-space:normal}table.hoga .nw{white-space:nowrap}
+table.hoga td.hqs{text-align:right;padding-right:6px;background:linear-gradient(to left,rgba(59,130,246,.32) var(--w),rgba(59,130,246,.07) var(--w))}
+table.hoga td.hqb{text-align:left;padding-left:6px;background:linear-gradient(to right,rgba(229,72,77,.30) var(--w),rgba(229,72,77,.06) var(--w))}
+table.hoga tr.s td.hp{background:rgba(59,130,246,.07)}table.hoga tr.b td.hp{background:rgba(229,72,77,.06)}
+table.hoga .hdq{font-style:normal;font-size:.7em;font-weight:600;margin:0 4px}
+table.hoga td.hpan{vertical-align:top;padding:3px 5px;white-space:normal;font-size:.8em;border-bottom:0;cursor:default}
+table.hoga.side td.hx{padding:0}
+.hginfo{cursor:pointer;user-select:none}.hir{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 4px;line-height:1.55}.hir span{color:var(--mut);white-space:nowrap}
+.hir b{margin-left:auto;text-align:right;white-space:nowrap}.hir small{font-size:.82em;font-weight:500;margin-left:3px}
+.hidots{text-align:center;padding-top:2px}.hidots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgba(127,127,127,.4);margin:0 3px;cursor:pointer}.hidots i.on{background:var(--acc)}
+.hgspk svg{display:block;width:100%;height:46px}.hgspl{display:flex;justify-content:space-between;font-size:.85em;color:var(--mut)}
+.hgtr{margin-top:4px}.hgtrh{color:var(--mut);font-size:.9em}.hgtrr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 4px;font-variant-numeric:tabular-nums;line-height:1.45}.hgtrr .mut{color:var(--mut)}
+table.hoga tr.tot3 td{text-align:center;font-weight:700;border-bottom:0;padding-top:6px;white-space:normal}table.hoga tr.tot3 small{display:block;font-size:.72em;font-weight:500;color:var(--mut)}
+.hgfull{display:none;position:fixed;inset:0;z-index:960;background:var(--bg);overflow:auto;padding:8px}.hgfull.open{display:block}
+.hgfh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hgfh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.hoga tr.lv,table.hoga tr.lim{cursor:pointer}
 table.hoga tr.lv:hover td.hp{background:rgba(127,127,127,.12)}
 table.hoga tr.cur td.hp{outline:2px solid #f0643c;outline-offset:-2px}
@@ -208,7 +222,6 @@ table.hoga tr.xn .xk{display:inline-block;width:1.4em;height:1.4em;line-height:1
 table.trd td,table.trd th{padding:3px 6px;text-align:right;white-space:nowrap}table.trd th{color:var(--mut);font-weight:600;font-size:.88em;position:sticky;top:0;background:var(--bg2,var(--bg))}
 table.trd td.l,table.trd th.l{text-align:left}table.trd tr.nx td{opacity:.8}table.trd .xk{display:inline-block;width:1.3em;line-height:1.3em;border-radius:50%;text-align:center;color:#fff;background:#ea7a12;font-size:.72em;font-weight:700;margin-left:4px}
 .hgn{display:flex;margin:0 0 4px}.hgn button{flex:1 1 0;min-width:0;padding:0 4px}
-table.hoga tr.tot td{color:var(--mut);font-size:.86em;border-bottom:0;padding-top:6px;white-space:normal;text-align:center}
 .hghd{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
 /* 주문 계산 · 기록 칸 (호가창 오른쪽) - 계산 · 기록만, 주문은 내지 않음 */
 .ordp{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -527,6 +540,7 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
    <div class="view" id="quoteView" style="display:none">
     <div class="toolbar"><b id="qTitle"></b><span class="note" data-en="Pick a Korean stock in the list.">목록에서 국내 종목을 누르면 그 종목으로 바뀝니다.</span><span class="sp"></span><span id="qTime" class="note"></span><button id="qRefresh" data-en="Refresh">새로 받기</button></div>
     <div class="ngrid">
+     <div id="hgFull" class="hgfull"><div class="hgfh"><b data-en="10 levels">10 호가</b><span id="hgFt" class="note"></span><button id="hgFx" title="닫기 (Esc)">✕</button></div><div id="hgFb"></div></div>
      <div class="card"><div id="qHead"></div><div class="hgwrap"><div id="qBook"></div><div id="qOrd" class="ordp"></div></div></div>
      <div class="card"><b data-en="Today · key figures">당일 시세 · 투자 지표</b><div id="qInfo"></div></div>
     </div>
@@ -2183,6 +2197,7 @@ async function quoteLoad(first){
   if (first){ flowLoad(c); brokerLoad(c); shortLoad(c); ordAccounts(); }
   if (first) $("qTr").innerHTML = '<div class="note">' + L("받는 중…", "Loading…") + '</div>';
   trLoad(c);                                   // 1 분 단위 체결 (다음 금융, 서버 쪽 15 초 보관)
+  if (first || !QM || QM.code !== c || Date.now() - QMT > 60000) qmLoad(c);   // 호가창 정보 칸 2 쪽 · 1 분 선 그림 (60 초마다, v0.9.12)
   var r = await call("quote_board", c); if (my !== QSEQ || VIEW !== "quote" || NCODE !== c) return;
   if (r.ok) drawQuote(r.result); else $("qTime").textContent = r.error;
   QTIMER = setTimeout(function(){ quoteLoad(false); }, r.ok && r.result.market === "OPEN" ? 7000 : 60000);   // 장중 7 초 (장중 감시와 같음) · 장 마감 뒤 60 초
@@ -2193,17 +2208,20 @@ function drawQuote(q){
   $("qTitle").textContent = q.name + " (" + q.code + ")";
   $("qTime").textContent = (q.market === "OPEN" ? L("장중", "Market open") : L("장 마감", "Closed")) + " · " + q.time;
   $("qHead").innerHTML = '<div class="qprice ' + cls + '">' + esc(q.price) + ' <span>' + esc(q.change) + ' (' + esc(q.ratio) + '%)</span></div>';
-  QLAST = q; ordQuote(q);
-  $("qBook").innerHTML = hogaHTML(q);
+  hogaDelta(q, "q"); QLAST = q; ordQuote(q);
+  $("qBook").innerHTML = hogaHTML(q); hgFullDraw();
   $("qInfo").innerHTML = '<table class="qinfo">' + q.info.map(function(t){ var c3 = /RISING|UPPER/.test(t.dir) ? "up" : /FALLING|LOWER/.test(t.dir) ? "dn" : "";
     return '<tr><td class="k">' + esc(t.key) + '</td><td class="v ' + c3 + '">' + esc(t.value) + '</td></tr>'; }).join("") + '</table>';
 }
 $("qRefresh").addEventListener("click", function(){ quoteLoad(true); });
 // ---- 1 분 단위 체결 (v0.9.10, sfm_news.trades_1m = 다음 금융 공개 자료). 건별 체결은 공개 출처가 없어 1 분 단위 (2026-12-11 조사)
+function qmLoad(c){ QMT = Date.now();
+  call("quote_more", c).then(function(r){ if (r.ok && NCODE === c){ QM = r.result; hogaRedraw(); } }); }
 async function trLoad(c){
   var r = await call("trades_1m", c, 30); if (VIEW !== "quote" || NCODE !== c) return;
   if (!r.ok){ $("qTr").innerHTML = '<div class="note">' + esc(r.error) + '</div>'; return; }
   var d = r.result, it = d.items || [];
+  TRLAST = {code:c, items:it}; if (QLAST && QLAST.code === c) hogaRedraw();   // 호가창 왼쪽 아래 1 분 체결
   if (!it.length){ $("qTr").innerHTML = '<div class="note">' + L("자료 없음", "No data") + '</div>'; $("qTrNote").textContent = ""; return; }
   $("qTrNote").textContent = it[0].date + " · " + L("받은 시각 ", "at ") + d.time;
   var mx = 1; it.forEach(function(x){ mx = Math.max(mx, x.vol || 0); });
@@ -2223,36 +2241,101 @@ async function trLoad(c){
 //  [5 호가 | 10 호가] 단추 (v0.9.10, 기억): 10 호가 공개 자료를 못 찾아 (2026-12-12 네이버 모바일 · 새 PC 화면 · 다음 · 토스 시험) 자료가 5 단계면 '자료 없음' 안내
 var QLAST = null, HGN = 5;
 try { HGN = localStorage.getItem("sfm_hgn") === "10" ? 10 : 5; } catch(e){}
-function hogaHTML(q){
-  var prev = +q.prev || 0, cur = q.krx && q.krx.price ? q.krx.price : nnum(q.price), mx = 1, pk = ORD.price;
+// (2026-12-13 v0.9.12 옛 PC 명세 SPEC_호가_체결_v0910.md) 3 칸 사다리꼴: 왼쪽 = 매도 잔량 (파랑 막대, 오른쪽 끝에서 왼쪽으로) · 가운데 = 가격 + 등락률 ·
+//  오른쪽 = 매수 잔량 (분홍 막대, 왼쪽 끝에서). 매도 줄 오른쪽 빈칸 = 정보 칸 (3 쪽, 점 · 누르기 · 옆으로 밀기), 매수 줄 왼쪽 빈칸 = 당일 · 전일 1 분 선 + 1 분 체결.
+//  잔량 옆 작은 숫자 = 직전 갱신 대비 잔량 증감 (+ 빨강 · − 파랑). 맨 아래 = 총잔량 매도 · 차 (매수 − 매도) · 매수. side = 일봉 차트 옆 좁은 칸 (정보 칸 · 선 그림 없음)
+var HGP = 0, QM = null, QMT = 0, HGD = {}, TRLAST = null;
+function hogaDelta(q, key){ if (q.dq) return; var pv = HGD[key], m = {}; q.dq = {};   // 같은 응답을 다시 그릴 때 (언어 바꾸기 등) 는 그대로
+  (q.sell || []).concat(q.buy || []).forEach(function(x){ var p = x.p != null ? x.p : nnum(x.price), v = x.q != null ? x.q : nnum(x.qty); m[p] = v;
+    if (pv && pv.code === q.code && pv.m[p] != null && pv.m[p] !== v) q.dq[p] = v - pv.m[p]; });
+  HGD[key] = {code:q.code, m:m}; }
+function qiv(q, k){ var t = (q.info || []).filter(function(x){ return x.key === k; })[0]; return t ? t.value : ""; }
+function hgInfo(q){ var pv = +q.prev || 0, m = QM && QM.code === q.code ? QM : null;
+  function pc(v){ return pv && v ? '<small class="' + U(v - pv) + '">' + P((v / pv - 1) * 100) + '</small>' : ""; }
+  function r(k, v, cls, ex){ return '<div class="hir"><span>' + k + '</span><b class="' + (cls || "") + '">' + (v ? N(v) : "-") + (ex || "") + '</b></div>'; }
+  function rt(k, t){ return '<div class="hir"><span>' + k + '</span><b>' + (t ? esc(t) : "-") + '</b></div>'; }
+  function dt(d){ return d ? '<small>' + esc(String(d).slice(2)) + '</small>' : ""; }
+  var o = nnum(qiv(q, "시가")), h = nnum(qiv(q, "고가")), lo = nnum(qiv(q, "저가")), pages = [
+    r(L("상한가","Upper"), q.upper, "up") + r(L("하한가","Lower"), q.lower, "dn") + r(L("기준","Base"), pv)
+      + r(L("시가","Open"), o, U(o - pv), pc(o)) + r(L("고가","High"), h, U(h - pv), pc(h)) + r(L("저가","Low"), lo, U(lo - pv), pc(lo)),
+    m ? r(L("5 일 고가","5-day high"), m.hi5) + r(L("5 일 저가","5-day low"), m.lo5) + r(L("20 일 고가","20-day high"), m.hi20) + r(L("20 일 저가","20-day low"), m.lo20)
+        + r(L("52 주 최고","52-wk high"), m.hi52, "up", dt(m.hi52d)) + r(L("52 주 최저","52-wk low"), m.lo52, "dn", dt(m.lo52d))
+      : '<div class="note">' + L("받는 중…","Loading…") + '</div>',
+    rt(L("거래량","Volume"), qiv(q, "거래량")) + rt(L("거래대금","Value"), qiv(q, "대금")) + rt(L("시가총액","Mkt cap"), qiv(q, "시총")) + rt(L("외인소진율","Foreign %"), qiv(q, "외인소진율"))];
+  HGP = (HGP % pages.length + pages.length) % pages.length;
+  return '<div class="hginfo" title="' + L("누르거나 옆으로 밀면 다음 쪽 (당일 시세 · 기간 고저 · 거래)","Tap or swipe for the next page (today · period high / low · trading)") + '"><div class="hipg">' + pages[HGP] + '</div><div class="hidots">'
+    + pages.map(function(_, i){ return '<i data-hgp="' + i + '"' + (i === HGP ? ' class="on"' : "") + '></i>'; }).join("") + '</div></div>'; }
+function hgSpark(q){ var m = QM && QM.code === q.code ? QM : null; if (!m || !m.days || !m.days.length) return "";
+  var ds = m.days, all = [], t1 = ds[ds.length - 1], t0 = ds.length > 1 ? ds[0] : null; ds.forEach(function(d){ all = all.concat(d.c); }); if (+q.prev) all.push(+q.prev);
+  var mn = Math.min.apply(null, all), sp = (Math.max.apply(null, all) - mn) || 1;
+  function X(t){ return ((Math.floor(t / 100) * 60 + t % 100 - 540) / 390 * 100).toFixed(2); }
+  function Y(v){ return (38 - (v - mn) / sp * 36).toFixed(2); }
+  function line(d, col, w){ return '<polyline fill="none" stroke="' + col + '" stroke-width="' + w + '" vector-effect="non-scaling-stroke" points="' + d.t.map(function(t, i){ return X(t) + "," + Y(d.c[i]); }).join(" ") + '"/>'; }
+  function md(s){ return s ? +s.slice(4, 6) + "/" + +s.slice(6, 8) : ""; }
+  return '<div class="hgspk" title="' + L("정규장 (09:00 ~ 15:30) 1 분 종가 - 빨강 = 당일 (마지막 거래일), 회색 = 전일, 점선 = 기준가","Regular session 1-min closes - red = last trading day, grey = previous day, dashed = base price") + '"><svg viewBox="0 0 100 40" preserveAspectRatio="none">'
+    + (+q.prev ? '<line x1="0" x2="100" y1="' + Y(+q.prev) + '" y2="' + Y(+q.prev) + '" stroke="rgba(127,127,127,.55)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>' : "")
+    + (t0 ? line(t0, "rgba(127,127,127,.75)", 1) : "") + line(t1, "#e5484d", 1.5) + '</svg><div class="hgspl"><span class="up">' + L("당일 ","Today ") + md(t1.date) + '</span>'
+    + (t0 ? '<span>' + L("전일 ","Prev ") + md(t0.date) + '</span>' : "") + '</div></div>'; }
+function hgTr(q){ var t = TRLAST && TRLAST.code === q.code ? TRLAST.items : null; if (!t || !t.length) return "";
+  return '<div class="hgtr" title="' + L("1 분 단위 체결 (다음 금융 공개 자료) - 수량 색 = 앞 분보다 체결가가 오름 (빨강) · 내림 (파랑). 건별 체결 · 매수 / 매도 체결 구분 · 체결강도는 공개 자료가 없어 보이지 않습니다.",
+    "1-minute trades (Daum Finance public data) - volume colour = price up (red) / down (blue) vs the previous minute. Tick trades, buy / sell side and trade strength have no public source.") + '"><div class="hgtrh">' + L("1 분 체결","1-min trades") + '</div>'
+    + t.slice(0, HGN === 10 ? 8 : 3).map(function(x, j){ var pv = t[j + 1];
+      return '<div class="hgtrr"><span class="mut">' + esc(x.time) + '</span><span class="' + U(x.change) + '">' + N(x.price) + '</span><span class="' + (pv ? U(x.price - pv.price) : "") + '">' + volS(x.vol) + '</span></div>'; }).join("") + '</div>'; }
+function hogaHTML(q, side){
+  var prev = +q.prev || 0, cur = q.krx && q.krx.price ? q.krx.price : nnum(q.price), mx = 1, pk = ORD.price, dq = q.dq || {};
   var S = (q.sell || []).slice(-HGN), B = (q.buy || []).slice(0, HGN);   // 매도는 높은 값 먼저라 현재가에 가까운 뒤쪽 HGN 단계
   function pq(x){ return [x.p != null ? x.p : nnum(x.price), x.q != null ? x.q : nnum(x.qty)]; }
   S.concat(B).forEach(function(x){ mx = Math.max(mx, pq(x)[1]); });
-  function row(x, side){ var v = pq(x), w = Math.round(v[1] / mx * 100);
-    return '<tr class="lv ' + side + (v[0] === cur ? " cur" : "") + (v[0] === pk ? " pick" : "") + '" data-p="' + v[0] + '"><td class="hp ' + U(v[0] - prev) + '">' + N(v[0])
-      + (prev ? '<small>' + P((v[0] / prev - 1) * 100) + '</small>' : "") + '</td><td class="hq" style="--w:' + w + '%">' + N(v[1]) + '</td></tr>'; }
-  function lim(p, cls, ko, en, ar){ return p ? '<tr class="lim ' + cls + (p === pk ? " pick" : "") + '" data-p="' + p + '"><td colspan="2">' + L(ko, en) + ' ' + ar + ' <b>' + N(p) + '</b></td></tr>' : ""; }
-  function xn(k, col, o, nm){ return o && o.price ? '<tr class="xn" title="' + nm + '"><td class="hp ' + U(o.price - prev) + '"><span class="xk" style="background:' + col + '">' + k + '</span>' + N(o.price)
-    + '</td><td class="hq note">' + L("거래량 ","Vol ") + volS(o.vol) + '</td></tr>' : ""; }
-  var lv = Math.max((q.sell || []).length, (q.buy || []).length);
-  return '<div class="seg hgn"><button data-hn="5"' + (HGN === 5 ? ' class="on"' : "") + '>' + L("5 호가","5 levels") + '</button><button data-hn="10"' + (HGN === 10 ? ' class="on"' : "") + '>' + L("10 호가","10 levels") + '</button></div>'
+  function dl(p){ var d = dq[p]; return d ? '<i class="hdq ' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "+" : "") + N(d) + '</i>' : ""; }
+  function pc(p){ return '<td class="hp ' + U(p - prev) + '">' + N(p) + (prev ? '<small>' + P((p / prev - 1) * 100) + '</small>' : "") + '</td>'; }
+  function tr(v, s){ return '<tr class="lv ' + s + (v[0] === cur ? " cur" : "") + (v[0] === pk ? " pick" : "") + '" data-p="' + v[0] + '">'; }
+  function srow(x, i){ var v = pq(x), w = Math.round(v[1] / mx * 100);
+    return tr(v, "s") + '<td class="hq hqs" style="--w:' + w + '%">' + dl(v[0]) + N(v[1]) + '</td>' + pc(v[0])
+      + (side ? '<td class="hx"></td>' : i === 0 ? '<td class="hpan" rowspan="' + S.length + '">' + hgInfo(q) + '</td>' : "") + '</tr>'; }
+  function brow(x, i){ var v = pq(x), w = Math.round(v[1] / mx * 100);
+    return tr(v, "b") + (side ? '<td class="hx"></td>' : i === 0 ? '<td class="hpan" rowspan="' + B.length + '">' + hgSpark(q) + hgTr(q) + '</td>' : "")
+      + pc(v[0]) + '<td class="hq hqb" style="--w:' + w + '%">' + N(v[1]) + dl(v[0]) + '</td></tr>'; }
+  function lim(p, cls, ko, en, ar){ return p ? '<tr class="lim ' + cls + (p === pk ? " pick" : "") + '" data-p="' + p + '"><td colspan="3">' + L(ko, en) + ' ' + ar + ' <b>' + N(p) + '</b></td></tr>' : ""; }
+  function xn(k, col, o, nm){ return o && o.price ? '<tr class="xn" title="' + nm + '"><td></td><td class="hp ' + U(o.price - prev) + '"><span class="xk" style="background:' + col + '">' + k + '</span>' + N(o.price)
+    + '</td><td class="note">' + L("거래량 ","Vol ") + '<span class="nw">' + volS(o.vol) + '</span></td></tr>' : ""; }
+  var lv = Math.max((q.sell || []).length, (q.buy || []).length), ts = nnum(q.total_sell), tb = nnum(q.total_buy), df = tb - ts;
+  return '<div class="seg hgn"><button data-hn="5"' + (HGN === 5 ? ' class="on"' : "") + '>' + L("5 호가","5 levels") + '</button><button data-hn="10"' + (HGN === 10 ? ' class="on"' : "") + '>' + L("10 호가","10 levels") + (side ? "" : " ⤢") + '</button></div>'
     + (HGN === 10 && lv < 10 ? '<div class="note">' + L("10 호가: 자료 없음 - 공개 자료는 " + lv + " 단계만 있어 " + lv + " 단계로 보입니다.", "10 levels: no data - public data has only " + lv + " levels, shown as is.") + '</div>' : "")
-    + '<table class="hoga">' + lim(q.upper, "u", "상한가", "Upper limit", "↑")
-    + S.map(function(x){ return row(x, "s"); }).join("")
+    + '<table class="hoga' + (side ? " side" : "") + '"><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup>' + lim(q.upper, "u", "상한가", "Upper limit", "↑")
+    + S.map(srow).join("")
     + xn("K", "#0f9488", q.krx, L("K = KRX 체결가 · 거래량", "K = KRX last price · volume")) + xn("N", "#ea7a12", q.nxt, L("N = NXT (넥스트레이드) 체결가 · 거래량", "N = NXT (Nextrade) last price · volume"))
-    + (q.mid && q.mid.price ? '<tr class="xn"><td class="hp note">' + L("중간가 ","Mid ") + N(q.mid.price) + '</td><td class="hq"></td></tr>' : "")
-    + B.map(function(x){ return row(x, "b"); }).join("")
+    + (q.mid && q.mid.price ? '<tr class="xn"><td></td><td class="hp note">' + L("중간가 ","Mid ") + N(q.mid.price) + '</td><td></td></tr>' : "")
+    + B.map(brow).join("")
     + lim(q.lower, "d", "하한가", "Lower limit", "↓")
-    + '<tr class="tot"><td colspan="2">' + L("잔량 합계: 매도 ","Total: ask ") + '<b>' + esc(q.total_sell || "-") + '</b> · ' + L("매수 ","bid ") + '<b>' + esc(q.total_buy || "-") + '</b></td></tr></table>';
+    + '<tr class="tot3" title="' + L("총잔량 (공개 자료의 매도 · 매수 잔량 합)","Total resting quantity (sum of public ask / bid levels)") + '"><td class="dn"><small>' + L("매도 잔량","Ask total") + '</small>' + (ts ? N(ts) : "-") + '</td>'
+    + '<td class="' + U(df) + '"><small>' + L("차 (매수 − 매도)","Bid − ask") + '</small>' + (ts || tb ? (df > 0 ? "+" : "") + N(df) : "-") + '</td><td class="up"><small>' + L("매수 잔량","Bid total") + '</small>' + (tb ? N(tb) : "-") + '</td></tr></table>';
 }
 // 거래량 짧게: 만 · 억 (한) / K · M (EN)
 function volS(v){ v = +v || 0; return LANG === "en" ? (v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "K" : N(v)) : (v >= 1e8 ? (v / 1e8).toFixed(1) + "억" : v >= 1e4 ? N(Math.round(v / 1e4)) + "만" : N(v)); }
 function hogaMark(){ Array.prototype.forEach.call(document.querySelectorAll("table.hoga tr[data-p]"), function(r){ r.classList.toggle("pick", +r.dataset.p === ORD.price); }); }
+function hogaRedraw(){ if (QLAST && QLAST.code === NCODE) $("qBook").innerHTML = hogaHTML(QLAST); hgFullDraw(); drawDayHoga(); }
 function hogaClick(e){ var hb = e.target.closest("button[data-hn]");
   if (hb){ HGN = +hb.dataset.hn === 10 ? 10 : 5; try { localStorage.setItem("sfm_hgn", String(HGN)); } catch(x){}
-    if (QLAST) $("qBook").innerHTML = hogaHTML(QLAST); drawDayHoga(); return; }
+    if (HGN === 10 && window.innerWidth < 600 && !e.target.closest("#dayHoga")) hgFullOpen(true);   // 휴대폰: [10 호가 ⤢] = 전체 화면 창
+    else if (HGN === 5 && $("hgFull").classList.contains("open")) hgFullOpen(false);
+    hogaRedraw(); return; }
+  var dot = e.target.closest("[data-hgp]"); if (dot){ HGP = +dot.dataset.hgp; hogaRedraw(); return; }
+  if (e.target.closest(".hginfo")){ HGP++; hogaRedraw(); return; }     // 정보 칸 누르기 = 다음 쪽
+  if (e.target.closest(".hpan")) return;
   var tr = e.target.closest("tr[data-p]"); if (tr) ordSetPrice(+tr.dataset.p); }
 $("qBook").addEventListener("click", hogaClick);
+// 정보 칸 옆으로 밀기 (손가락) = 앞 · 다음 쪽
+(function(){ var x0 = null; function st(e){ x0 = e.target.closest(".hginfo") ? e.touches[0].clientX : null; }
+  function en(e){ if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 30){ HGP += dx < 0 ? 1 : -1; hogaRedraw(); e.preventDefault(); } }
+  ["qBook", "hgFb"].forEach(function(id){ $(id).addEventListener("touchstart", st, {passive:true}); $(id).addEventListener("touchend", en); }); })();
+// 휴대폰 10 호가 전체 화면 창 (위 시각 · 상한가 · 10 단계 · 하한가 · ✕). 닫으면 5 호가로
+function hgFullOpen(on){ $("hgFull").classList.toggle("open", on); document.body.classList.toggle("hgfull-on", on);
+  if (!on && HGN === 10){ HGN = 5; try { localStorage.setItem("sfm_hgn", "5"); } catch(x){} hogaRedraw(); } else hgFullDraw(); }
+function hgFullDraw(){ if (!$("hgFull").classList.contains("open") || !QLAST) return; var q = QLAST;
+  $("hgFt").textContent = q.name + " · " + (q.market === "OPEN" ? L("장중 ","Open ") : L("장 마감 · ","Closed · ")) + q.time; $("hgFb").innerHTML = hogaHTML(q); }
+$("hgFx").addEventListener("click", function(){ hgFullOpen(false); });
+$("hgFb").addEventListener("click", function(e){ if (e.target.closest("tr[data-p]") && !e.target.closest(".hpan")){ hogaClick(e); hgFullOpen(false); } else hogaClick(e); });
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && $("hgFull").classList.contains("open")) hgFullOpen(false); });
 
 // ---- 호가창 차트 옆에 (⚙ 차트 설정에서 켬 · 기억): 차트 칸 폭 1000 px 이상 · 국내 종목 · 전체 화면이 아닐 때. 장중 7 초 · 마감 뒤 60 초
 var HGSIDE = false, DH = {code:null, timer:null, tok:0, busy:false, q:null};
@@ -2265,12 +2348,12 @@ function hogaSide(){ var on = hogaSideOn(), row = $("dayRow");
   clearTimeout(DH.timer); DH.timer = null; var c = DH.code = CODE, tok = ++DH.tok; DH.busy = true;
   if (!DH.q || DH.q.code !== c) $("dayHoga").innerHTML = '<div class="note">' + L("호가 받는 중…","Loading order book…") + '</div>';
   call("quote_board", c).then(function(r){ if (tok !== DH.tok) return; DH.busy = false;
-    if (r.ok){ DH.q = r.result; drawDayHoga(); } else $("dayHoga").innerHTML = '<div class="note">' + esc(r.error) + '</div>';
+    if (r.ok){ hogaDelta(r.result, "d"); DH.q = r.result; drawDayHoga(); } else $("dayHoga").innerHTML = '<div class="note">' + esc(r.error) + '</div>';
     if (!hogaSideOn() || DH.code !== c) return;
     DH.timer = setTimeout(function(){ DH.timer = null; hogaSide(); }, r.ok && r.result.market === "OPEN" ? 7000 : 60000); });
 }
 function drawDayHoga(){ var q = DH.q; if (!q || !$("dayRow").classList.contains("hgon")) return;
-  $("dayHoga").innerHTML = '<div class="hghd"><b>' + L("호가","Order book") + '</b><span class="note">' + (q.market === "OPEN" ? L("장중 ","Open ") : L("장 마감 · ","Closed · ")) + esc(q.time) + '</span></div>' + hogaHTML(q)
+  $("dayHoga").innerHTML = '<div class="hghd"><b>' + L("호가","Order book") + '</b><span class="note">' + (q.market === "OPEN" ? L("장중 ","Open ") : L("장 마감 · ","Closed · ")) + esc(q.time) + '</span></div>' + hogaHTML(q, true)
     + '<div class="note">' + L("줄을 누르면 [현재가 (호가)] 탭 주문 계산 칸의 가격이 됩니다.","Click a row to set the price of the order calculator in [Quote].") + '</div>'; }
 $("dayHoga").addEventListener("click", hogaClick);
 function hgCfg(){ return '<div class="cfgrow"><span class="note">' + L("호가창","Order book") + '</span><label><input type="checkbox" class="hgsw"' + (HGSIDE ? " checked" : "") + '> '

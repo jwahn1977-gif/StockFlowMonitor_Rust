@@ -451,6 +451,7 @@ pub fn dispatch(name: &str, args: &[Value]) -> Value {
         "disclosures" => wrap(news::disclosures(&vstr(a(0)), &argd(args, 1, json!(1)), &json!(20))),
         "disclosure_body" => wrap(news::disclosure_body(&vstr(a(0)), a(1))),
         "quote_board" => wrap(news::quote_board(&vstr(a(0)))),
+        "quote_more" => wrap(news::quote_more(&vstr(a(0)))),   // 호가창 정보 칸 2 쪽 · 1 분 선 그림 (v0.9.12)
         "trades_1m" => wrap(news::trades_1m(&vstr(a(0)), a(1))),   // 1 분 단위 체결 (다음 금융, 2026-12-12)
         // ---- 매매동향 · 시장 동향
         "stock_flow" => wrap_mk(market::stock_flow(&vstr(a(0)), int_or(a(1), 20))),

@@ -267,6 +267,52 @@ pub fn quote_board(code: &str) -> Result<Value, String> {
     Ok(out)
 }
 
+/// 호가창 정보 칸 2 쪽 · 1 분 선 그림 (2026-12-13 v0.9.12, 파이썬 sfm_news.quote_more 와 같음): 52 주 최고 · 최저와 날짜 (다음 금융) ·
+/// 5 · 20 거래일 고가 · 저가 (네이버 일봉, 오늘 포함) · 최근 두 거래일 정규장 (09:00 ~ 15:30) 1 분 종가. 받지 못한 자료는 null · 빈 목록
+pub fn quote_more(code: &str) -> Result<Value, String> {
+    let c = quote(code);
+    let url = format!("https://finance.daum.net/api/quotes/A{c}?summary=false&changeStatistics=true");
+    let referer = format!("https://finance.daum.net/quotes/A{c}");
+    let d = net::cached(&url, 60, || {
+        let b = net::fetch(&url, None, &[("Referer", referer.as_str())], 12, None)?;
+        net::parse_json(&String::from_utf8_lossy(&b))
+    })
+    .map(|v| or_obj(&v))
+    .unwrap_or_else(|_| json!({}));
+    let pos = |k: &str| { let v = int_(&get_any(&d, k)); if v != 0 { json!(v) } else { Value::Null } };
+    let ds = |k: &str| { let v = get_any(&d, k); json!(if truthy(&v) { vstr(&v) } else { String::new() }) };
+    let mut out = Map::new();
+    out.insert("code".into(), json!(code));
+    out.insert("hi52".into(), pos("high52wPrice"));
+    out.insert("hi52d".into(), ds("high52wDate"));
+    out.insert("lo52".into(), pos("low52wPrice"));
+    out.insert("lo52d".into(), ds("low52wDate"));
+    let rows: Vec<crate::engine::Bar> = crate::engine::fetch_ohlcv(code, &kst_fmt("%Y%m%d", 45), &kst_fmt("%Y%m%d", 0))
+        .map(|m| m.into_values().collect())
+        .unwrap_or_default();
+    for n in [5usize, 20] {
+        let r = &rows[rows.len().saturating_sub(n)..];
+        out.insert(format!("hi{n}"), r.iter().map(|x| x.high).max().map_or(Value::Null, |v| json!(v)));
+        out.insert(format!("lo{n}"), r.iter().map(|x| x.low).min().map_or(Value::Null, |v| json!(v)));
+    }
+    let bars = crate::live::minute_bars(code, 1, 6).unwrap_or_default();
+    let mut days: std::collections::BTreeMap<String, (Vec<i64>, Vec<i64>)> = std::collections::BTreeMap::new();
+    for b in &bars {
+        let t = vstr(&b["t"]);
+        let hm = if t.chars().count() >= 12 { int_(&json!(slice_chars(&t, 8, 12))) } else { 0 };
+        if (900..=1530).contains(&hm) {
+            let g = days.entry(slice_chars(&t, 0, 8)).or_default();
+            g.0.push(hm);
+            g.1.push(int_(&b["c"]));
+        }
+    }
+    let n = days.len();
+    let last: Vec<Value> = days.into_iter().skip(n.saturating_sub(2)).map(|(k, (t, c))| json!({"date": k, "t": t, "c": c})).collect();
+    out.insert("days".into(), Value::Array(last));
+    out.insert("time".into(), json!(now_fmt("%H:%M:%S")));
+    Ok(Value::Object(out))
+}
+
 // ---- 1 분 단위 체결 (2026-12-12 v0.9.10, sfm_news.trades_1m 을 옮김) - 건별 (틱) 체결은 공개 출처가 없어 (2026-12-11 조사) 1 분 단위만
 static RE_HM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d{1,2}):(\d{2})").unwrap());
 

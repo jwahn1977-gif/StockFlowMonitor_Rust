@@ -1,5 +1,7 @@
 # StockFlowMonitor RS (Rust 판) — 개발 기록
 
+> **📢 2026-12-14 00:07 옛 PC 알림**: 0.9.13-RS 올림 (APK versionCode 9013 · PC exe). 화면 고침은 Python 판과 같음 (차트 높이 끌기 자동 스크롤 · 표 위 기준 줄 · 마지막 날짜). `dev\build_apk.bat` 줄 끝을 CRLF 로, `.gitattributes` 추가. 자세히 Python 판 `dev\HANDOFF_LG.md` 맨 위. LG 에서 손대기 전에 `git pull`.
+
 파이썬판 StockFlowMonitor v0.9.9 의 화면(`bin\ui\index.html` · `chart.js`)을 그대로 쓰고, 화면이 부르는 기능 65 개를 모두 Rust (Tauri 2) 로 옮긴 판 (0.9.9-RS, API 는 v0.9.7 과 같음).
 처음 (v0.9.5, 18 개 기능) 목적은 크기 · 시작 시간 · 계산값을 재서 전체 이전 여부를 정하는 것이었다. 파이썬판은 그대로 둔다 (백업 zip: `StockFlowMonitor\release\_backup\StockFlowMonitor_python_v0.9.5_20261210_source.zip`).
 

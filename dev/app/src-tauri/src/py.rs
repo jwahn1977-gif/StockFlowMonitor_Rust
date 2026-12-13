@@ -113,6 +113,11 @@ pub fn kst_ymd(back: i64) -> String {
     (chrono::Utc::now() + chrono::TimeDelta::seconds(9 * 3600 - back * 86400)).format("%Y%m%d").to_string()
 }
 
+/// 한국 시각 (back 일 전) 을 strftime 꼴로 - 날짜는 기기 시간대가 아니라 KST (파이썬판 sfm_core.kst, 2026-12-13 검토 P8 · R11)
+pub fn kst_fmt(f: &str, back: i64) -> String {
+    (chrono::Utc::now() + chrono::TimeDelta::seconds(9 * 3600 - back * 86400)).format(f).to_string()
+}
+
 /// 파이썬 str.isspace (유니코드 공백 + \x1c ~ \x1f)
 pub fn py_isspace(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)

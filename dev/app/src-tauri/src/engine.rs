@@ -107,7 +107,11 @@ pub fn load_settings() -> Value {
 
 pub fn save_settings(s: &Value) -> Result<(), String> {
     let p = config_path();
-    let txt = serde_json::to_string_pretty(s).map_err(|e| e.to_string())?;
+    // 들여쓰기 1 칸 - 파이썬판 json.dump(indent=1) 와 같은 바이트 (2026-12-13 두 판 비교: .bak 글자 비교에서 드러남)
+    //   to_string_pretty (2 칸) 의 줄 앞 공백을 반으로 - 문자열 안 줄바꿈은 \n 으로 바뀌어 있어 줄 앞은 들여쓰기뿐
+    let txt = serde_json::to_string_pretty(s).map_err(|e| e.to_string())?.lines()
+        .map(|l| { let n = l.len() - l.trim_start_matches(' ').len(); format!("{}{}", " ".repeat(n / 2), &l[n..]) })
+        .collect::<Vec<_>>().join("\n");
     if read_settings_obj(&p).is_some() {
         let _ = std::fs::copy(&p, bak_path(&p));            // 바꾸기 전의 잘 읽히는 판을 .bak 으로
     }
@@ -260,7 +264,7 @@ pub fn fetch_rows(code: &str, start: &str, use_cache_sec: u64) -> Result<Value, 
             }
         }
     }
-    let end = now_fmt("%Y%m%d");
+    let end = kst_fmt("%Y%m%d", 0);
     let got = fetch_ohlcv(code, start, &end).and_then(|px| fetch_investor(code, start).map(|inv| (px, inv)));
     let (px, inv) = match got {
         Ok(x) => x,
@@ -317,7 +321,7 @@ pub fn period_years(unit: &str) -> Option<i64> {
 /// 네이버 siseJson timeframe=day · week · month (파이썬 fetch_period)
 pub fn fetch_period(code: &str, unit: &str) -> Result<Vec<Value>, String> {
     let years = period_years(unit).ok_or_else(|| format!("ValueError: unit 은 day · week · month: {unit}"))?;
-    let end = now_fmt("%Y%m%d");
+    let end = kst_fmt("%Y%m%d", 0);
     let y: i64 = end[..4].parse().map_err(|_| "ValueError: 날짜".to_string())?;
     let start = format!("{:04}0101", y - years);
     let url = format!(
@@ -650,7 +654,8 @@ pub fn analyze(rows: &[Value], rule: &Value) -> Value {
         };
         let (zone, text) = match a {
             None => ("none", "외인평단 없음 (기간 안에 외국인 순매수가 없음)"),
-            Some(a) if cc < a => ("below", "종가가 외인평단 아래 - 규칙의 손절 조건 구간"),
+            Some(a) if cc < a * (1.0 - exit_pct / 100.0) => ("below",   // 타점 (SELL) 과 같은 문턱 (2026-12-13 검토 P9)
+                "종가가 외인평단 아래 - 규칙의 손절 조건 구간"),
             Some(a) => {
                 let rising = i > 0 && f_avg[i - 1].map_or(false, |p| a > p);
                 if rising {

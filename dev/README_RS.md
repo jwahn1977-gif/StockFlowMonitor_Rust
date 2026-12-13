@@ -149,3 +149,4 @@ release\StockFlowMonitorRS\sfm_cli.exe analyze 005930 false
 
 - (2026-12-12 오후, 빌드 전) 검토 고침: 설정 · 캐시 tmp+rename + 설정 .bak 복구 (R1 · R5), 규칙 값 범위 clean_rule (P5), 계좌 요약 모든 계좌 시세 · 잠금 없이 (P2 · R8), 휴대폰 바깥 링크 → 브라우저 SFMA.openUrl (R2). 파이썬판 dev\REVIEW_20261212.md.
 - (2026-12-12 15:43) 위 고침으로 0.9.11-RS APK 만듦 (versionCode 9011). PC exe 는 다음 배포 때.
+- (2026-12-13) 검토 낮음 고침: R3 · R4 · R6 · R7 · R9 · R10 · R11 · R12 · R13 · R14 · R15 (CSP 켬 - style 은 줄 속 style 때문에 unsafe-inline, dangerousDisableAssetCspModification style-src) + 파이썬판과 같은 P9 · P10 · P11 · P14. 설정 저장 들여쓰기 1 칸 (파이썬판과 같은 바이트). calls.rs VERSION 은 판 번호 올릴 때 같이 바꿀 것.

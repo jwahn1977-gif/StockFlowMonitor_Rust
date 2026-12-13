@@ -15,6 +15,9 @@ static RE_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^>]+>").unwrap(
 static RE_WS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\s\x1c-\x1f]+").unwrap());
 static RE_NOND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\D").unwrap());
 static RE_SCRIPT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<script.*?</script>").unwrap());
+// meta refresh · 틀 · 개체도 지움 (파이썬판 sfm_news.disclosure_body 와 같음, 2026-12-13 검토 P14)
+static RE_FRAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?is)<iframe\b.*?</iframe\s*>|<object\b.*?</object\s*>").unwrap());
+static RE_EMBED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)</?(?:meta|iframe|object|embed|base)\b[^>]*>").unwrap());
 static RE_ON: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?i)[\s\x1c-\x1f]on\w+[\s\x1c-\x1f]*=[\s\x1c-\x1f]*("[^"]*"|'[^']*'|[^\s\x1c-\x1f>]+)"#).unwrap());
 
@@ -121,6 +124,8 @@ pub fn disclosure_body(code: &str, did: &Value) -> Result<Value, String> {
     let raw = get(&format!("{BASE}/stock/{}/disclosure/{n}", quote(code)), 3600)?;
     let html = str_or(&get_any(&or_obj(&get_any(&or_obj(&raw), "disclosure")), "contents"));
     let html = RE_SCRIPT.replace_all(&html, "");
+    let html = RE_FRAME.replace_all(&html, "");
+    let html = RE_EMBED.replace_all(&html, "");
     let html = RE_ON.replace_all(&html, "");
     Ok(json!({"code": code, "id": did, "html": html}))
 }

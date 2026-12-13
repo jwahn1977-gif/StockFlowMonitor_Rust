@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-pub const VERSION: &str = "0.9.10-RS";
+pub const VERSION: &str = "0.9.11-RS";   // 판 번호를 올릴 때 Cargo.toml · tauri.conf.json · package.json · build_apk.bat 과 같이 (2026-12-13 빠뜨린 것 고침)
 
 fn arg(args: &[Value], i: usize) -> &Value {
     args.get(i).unwrap_or(&Value::Null)
@@ -477,11 +477,14 @@ pub fn dispatch(name: &str, args: &[Value]) -> Value {
 
 /// 보고서 파일 · 폴더를 탐색기로 연다 (프로그램 data 폴더 안만)
 fn open_path(path: &str) -> Value {
-    let p = std::path::PathBuf::from(path);
-    let data = engine::data_dir();
-    if !p.starts_with(&data) || !p.exists() {
+    // 두 경로를 실제 경로로 바꾼 뒤 비교 - data\..\..\파일 이 검사를 지나가지 않게 (2026-12-13 검토 R4)
+    let (Ok(p), Ok(data)) = (std::fs::canonicalize(path), std::fs::canonicalize(engine::data_dir())) else {
+        return json!({"ok": false});
+    };
+    if !p.starts_with(&data) {
         return json!({"ok": false});
     }
+    let p = std::path::PathBuf::from(p.to_string_lossy().trim_start_matches(r"\\?\").to_string());   // 탐색기는 \\?\ 꼴을 못 읽음
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -489,5 +492,8 @@ fn open_path(path: &str) -> Value {
         return json!({"ok": r.is_ok()});
     }
     #[cfg(not(windows))]
-    json!({"ok": false})
+    {
+        let _ = p;
+        json!({"ok": false})
+    }
 }

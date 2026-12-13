@@ -886,7 +886,7 @@ function N(x){ return x == null ? "-" : Math.round(x).toLocaleString("en-US"); }
 function P(x, d){ return x == null ? "-" : (x > 0 ? "+" : "") + x.toFixed(d == null ? 2 : d) + "%"; }
 function EOK(x){ return x == null ? "-" : (x / 1e8).toLocaleString("en-US", {maximumFractionDigits:0}); }
 function D(s){ return s.slice(2,4) + "/" + s.slice(4,6) + "/" + s.slice(6,8); }
-function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }   // ' 도 바꿈 (2026-12-13 검토 P15)
 function $(id){ return document.getElementById(id); }
 
 function ready(){
@@ -2644,6 +2644,9 @@ function drawAlert(){
   alBgShow();
 }
 function alBgShow(){ var b = $("alBg"); if (!window.SFMA){ b.style.display = "none"; return; }
+  if (window.__TAURI__){ b.style.display = ""; b.classList.remove("on");   // Rust 판 휴대폰: 시스템 알림 · 백그라운드 감시 없음 - 화면에 안내 (2026-12-13 검토 R14)
+    b.textContent = L("휴대폰 알림 없음 (Rust 판) - 앱이 켜져 있는 동안 화면 띠 · 소리로만 알림", "No phone notifications (Rust build) - alerts show as an in-app banner and sound while the app is open");
+    b.title = L("Rust 판 휴대폰 앱에는 백그라운드 감시 · 휴대폰 알림이 아직 없습니다. 파이썬판 앱은 있습니다.", "The Rust phone app has no background watch or system notifications yet; the Python build does."); return; }
   var on = false; try { on = SFMA.bgState(); } catch(e){}
   b.style.display = ""; b.classList.toggle("on", on);
   b.textContent = on ? L("휴대폰 백그라운드 감시: 켜짐", "Phone background watch: ON") : L("휴대폰 백그라운드 감시: 꺼짐", "Phone background watch: OFF"); }
@@ -2675,7 +2678,8 @@ $("alNow").onclick = async function(){ $("alState").textContent = L("확인 중�
 $("alTest").onclick = async function(){ var r = await call("alert_test"); alBanner(L("StockFlowMonitor 알림 시험","Test alert"), L("화면 안 알림은 이렇게 보입니다.","In-app alerts look like this.") + (r.ok && r.result ? L(" (Windows · 휴대폰 알림도 보냈습니다)"," (system notification sent too)") : "")); };
 $("alBg").onclick = function(){ if (window.SFMA){ try { SFMA.bgToggle(); } catch(e){} alBgShow(); } };
 // 새 알림 → 화면 안 띠 + 소리 (어느 보기에서든 15 초마다 확인)
-function alBeep(){ try { var A = window.AudioContext || window.webkitAudioContext, a = new A(), o = a.createOscillator(), g = a.createGain();
+var ALAC = null;   // AudioContext 하나를 다시 씀 - 소리마다 새로 만들면 개수 한도에 걸려 소리가 안 남 (2026-12-13 검토 P13)
+function alBeep(){ try { var A = window.AudioContext || window.webkitAudioContext; if (!ALAC || ALAC.state === "closed") ALAC = new A(); var a = ALAC; if (a.state === "suspended" && a.resume) a.resume(); var o = a.createOscillator(), g = a.createGain();
   o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.18, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .7); o.start(); o.stop(a.currentTime + .7); } catch(e){} }
 var ALBT = null;
 function alBanner(t, b){ $("alBt").textContent = t; $("alBb").textContent = b; $("alBanner").style.display = "block"; alBeep(); clearTimeout(ALBT); ALBT = setTimeout(function(){ $("alBanner").style.display = "none"; }, 30000); }
@@ -2698,7 +2702,7 @@ var LIVEC = new SChart("live", $("livewrap"), {menu:$("liveMenu"), store:DRAW_ST
 var USC = new SChart("us", $("uswrap"), {menu:$("usMenu"), store:DRAW_STORE, defaults:{ma20:true, ma60:true, vol:true},
   mainH:function(){ return Math.round(phoneH(320) * CZ * (parseFloat(css("--fs")) || 1)); }, tip:usTip});
 function setCz(v){ CZ = Math.min(1.6, Math.max(0.6, Math.round(v * 20) / 20)); document.documentElement.style.setProperty("--cz", CZ); try { localStorage.setItem("sfm_cz", CZ); } catch(e){} redrawAll(); }
-document.addEventListener("displaylang", function(){ [DAYC, LIVEC, USC].forEach(function(c){ c.buildMenu(c.opt.menu); }); });
+// (2026-12-13 검토 P12) 언어를 바꿀 때 buildMenu 를 다시 부르면 document · window 이벤트가 쌓여서 지움 - 글자는 아래 displaylang 의 relabel 이 바꿈
 
 // ------------------------------------------------------------ 칸 폭 조절
 var LW0 = 300;

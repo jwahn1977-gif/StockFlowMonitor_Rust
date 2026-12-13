@@ -67,9 +67,8 @@ pub fn indices() -> Result<Vec<Value>, String> {
 
 /// 분봉 [시각, 시가, 고가, 저가, 종가, 거래량] - 최근 days 일
 pub fn minute_bars(code: &str, unit: i64, days: i64) -> Result<Vec<Value>, String> {
-    let now = chrono::Local::now();
-    let end = format!("{}2359", now.format("%Y%m%d"));
-    let start = format!("{}0000", (now - chrono::TimeDelta::seconds(days * 86400)).format("%Y%m%d"));
+    let end = format!("{}2359", kst_fmt("%Y%m%d", 0));
+    let start = format!("{}0000", kst_fmt("%Y%m%d", days));
     let u = if unit == 1 { String::new() } else { unit.to_string() };
     let url = format!(
         "https://api.stock.naver.com/chart/domestic/item/{code}/minute{u}?startDateTime={start}&endDateTime={end}"

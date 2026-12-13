@@ -133,9 +133,9 @@ pub fn us_snapshot() -> Value {
 }
 
 pub fn us_chart(code: &str, days: i64) -> Result<Value, String> {
-    let now = chrono::Local::now();
-    let end = now.format("%Y%m%d").to_string();
-    let start = (now - chrono::TimeDelta::seconds(days * 86400)).format("%Y%m%d").to_string();
+    let days = days.clamp(1, 3650);   // 아주 큰 값이면 날짜 계산이 넘쳐 '내부 오류' (2026-12-13 검토 R10)
+    let end = kst_fmt("%Y%m%d", 0);
+    let start = kst_fmt("%Y%m%d", days);
     let bars = net::cached(&format!("us|day:{code}:{days}"), 300, || {
         let rows = net::get_json(&us_day_url(code, &start, &end), 15)?;
         Ok(Value::Array(

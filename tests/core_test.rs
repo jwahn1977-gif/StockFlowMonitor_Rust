@@ -86,3 +86,19 @@ fn signals() {
     assert!(kinds.contains(&("20260104".into(), "BUY".into())), "{kinds:?}");
     assert!(kinds.contains(&("20260107".into(), "SELL".into())), "{kinds:?}");
 }
+
+/// 2026-12-13 검토 R6: 오류 글의 인증키 가리기
+#[test]
+fn redact_keys() {
+    let s = sfm_rs_lib::net::redact("https://opendart.fss.or.kr/api/list.json?corp_code=1&crtfc_key=abcdef123&x=1: Connection Failed");
+    assert!(!s.contains("abcdef123"), "{s}");
+    assert!(s.contains("crtfc_key=***&x=1"), "{s}");
+}
+
+/// 2026-12-13 검토 P8 · R11: 날짜는 기기 시간대가 아니라 KST
+#[test]
+fn kst_dates() {
+    let k = chrono::Utc::now() + chrono::TimeDelta::hours(9);
+    assert_eq!(sfm_rs_lib::py::kst_fmt("%Y%m%d", 0), k.format("%Y%m%d").to_string());
+    assert_eq!(sfm_rs_lib::py::kst_fmt("%Y%m%d", 1), (k - chrono::TimeDelta::days(1)).format("%Y%m%d").to_string());
+}

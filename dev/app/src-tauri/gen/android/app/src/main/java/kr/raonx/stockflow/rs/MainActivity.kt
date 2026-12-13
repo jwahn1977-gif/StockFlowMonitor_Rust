@@ -33,7 +33,8 @@ class MainActivity : TauriActivity() {
         @Suppress("DEPRECATION")
         v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom)
       }
-      ins
+      // 여백으로 쓴 인셋은 소비 - 안쪽 WebView 가 한 번 더 여백을 두지 않게 (2026-12-13 검토 R12)
+      if (Build.VERSION.SDK_INT >= 30) WindowInsets.CONSUMED else ins
     }
     box.requestApplyInsets()                                  // 여백을 바로 다시 계산
   }

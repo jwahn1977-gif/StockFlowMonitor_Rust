@@ -40,6 +40,11 @@ static STATE: LazyLock<Mutex<Map<String, Value>>> = LazyLock::new(|| {
 });
 static STARTED: OnceLock<()> = OnceLock::new();
 
+/// 상태 잠금 (panic 으로 독이 들어도 계속 씀, R3)
+fn st() -> std::sync::MutexGuard<'static, Map<String, Value>> {
+    STATE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn lock() -> std::sync::MutexGuard<'static, ()> {
     LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -125,7 +130,9 @@ pub fn rule_save(r: &Value) -> Result<Value, String> {
         "name": take_chars(&vstr(&or(&get(r, "name"), json!(code))), 40),
         "kind": kind, "value": fopt(val), "order": order, "repeat": if get(r, "repeat") == json!("daily") { "daily" } else { "once" },
         "enabled": truthy(&getd(r, "enabled", json!(true))), "memo": take_chars(&str_or(&get(r, "memo")), 100),
-        "created": created, "fired": fired, "side": null});
+        "created": created, "fired": fired,
+        // 같은 종류면 평단 위 · 아래 기억 유지 (파이썬판과 같음, 2026-12-13 검토 P11)
+        "side": match &old { Some(o) if get(o, "kind") == json!(kind) => get(o, "side"), _ => Value::Null }});
     match old_i {
         Some(i) => rs[i] = new.clone(),
         None => rs.push(new.clone()),
@@ -247,25 +254,32 @@ pub fn check(force: bool) -> Result<Value, String> {
     }
     let codes: Vec<String> = rs.iter().map(|r| vstr(&r["code"])).collect();
     let q = quotes(&codes)?;
-    let today = now_fmt("%Y-%m-%d");
+    let today = kst_fmt("%Y-%m-%d", 0);
     let mut fired: Vec<Value> = Vec::new();
     let mut dly: HashMap<String, (Option<f64>, Option<f64>)> = HashMap::new();
     for r in rs.iter_mut() {
         let code = vstr(&r["code"]);
         let Some(x) = q.get(&code) else { continue };
         let Some(price) = x["price"].as_f64() else { continue };
+        // 휴장일 · 장 밖 시세는 울리지 않음 (2026-12-13 검토 R13)
+        let mk = vstr(&x["market"]);
+        if !force && !mk.is_empty() && mk != "OPEN" {
+            continue;
+        }
         let fd = get(r, "fired");
         if truthy(&fd) && (r["repeat"] == json!("once") || take_chars(&vstr(&fd), 10) == today) {
             continue;
         }
         let k = vstr(&r["kind"]);
         let v = r["value"].as_f64();
-        let ratio = x["ratio"].as_f64().unwrap_or(0.0);
+        let ratio = x["ratio"].as_f64();   // 없으면 등락률 규칙은 건너뜀 (0 으로 보지 않음, 2026-12-13 검토 P10)
         let hit = match k.as_str() {
             "price_ge" => v.map_or(false, |v| price >= v),
             "price_le" => v.map_or(false, |v| price <= v),
-            "chg_ge" => v.map_or(false, |v| ratio >= v),
-            "chg_le" => v.map_or(false, |v| ratio <= v),
+            "chg_ge" | "chg_le" => {
+                let Some(ratio) = ratio else { continue };
+                v.map_or(false, |v| if k == "chg_ge" { ratio >= v } else { ratio <= v })
+            }
             _ => {
                 let (fa, vma) = *dly.entry(code.clone()).or_insert_with(|| daily(&code));
                 if k == "vol_ge" {
@@ -285,7 +299,7 @@ pub fn check(force: bool) -> Result<Value, String> {
         };
         if hit {
             let (title, body) = text(r, x);
-            let ev = json!({"time": now_fmt("%Y-%m-%d %H:%M:%S"), "id": r["id"], "code": r["code"], "title": title, "body": body,
+            let ev = json!({"time": kst_fmt("%Y-%m-%d %H:%M:%S", 0), "id": r["id"], "code": r["code"], "title": title, "body": body,
                             "order": truthy(&get(r, "order"))});
             r["fired"] = ev["time"].clone();
             fired.push(ev);
@@ -329,7 +343,7 @@ pub fn status() -> Value {
         kinds.insert(k.into(), json!(v));
     }
     json!({"rules": d["rules"], "events": last, "enabled": getd(&d, "enabled", json!(true)), "kinds": Value::Object(kinds),
-           "state": Value::Object(STATE.lock().unwrap().clone()), "open": market_open(), "interval": INTERVAL})
+           "state": Value::Object(st().clone()), "open": market_open(), "interval": INTERVAL})
 }
 
 /// 알림 시험 (알림 함수가 있으면 보낸다)
@@ -353,18 +367,19 @@ pub fn start() {
         .spawn(|| loop {
             let n = kst();
             let r = if market_open() {
-                check(false).map(|_| {
-                    let mut s = STATE.lock().unwrap();
+                // panic 이 나도 감시가 조용히 멈추지 않게 - 오류를 상태에 남기고 다음 주기에 다시 (2026-12-13 검토 R3)
+                std::panic::catch_unwind(|| check(false)).unwrap_or_else(|_| Err("알림 확인 중 내부 오류 (panic) - 다음 주기에 다시 확인".to_string())).map(|_| {
+                    let mut s = st();
                     s.insert("last_check".into(), json!(n.format("%H:%M:%S").to_string()));
                     s.insert("market".into(), json!("open"));
                     s.insert("error".into(), json!(""));
                 })
             } else {
-                STATE.lock().unwrap().insert("market".into(), json!("closed"));
+                st().insert("market".into(), json!("closed"));
                 Ok(())
             };
             if let Err(e) = r {
-                STATE.lock().unwrap().insert("error".into(), json!(e));
+                st().insert("error".into(), json!(e));
             }
             std::thread::sleep(std::time::Duration::from_secs(INTERVAL));
         })

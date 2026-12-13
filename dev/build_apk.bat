@@ -33,5 +33,7 @@ set "OUT=%ROOT%\release\StockFlowMonitorRS_v%VER%.apk"
 if not defined SFM_KEYSTORE (echo [안내] SFM_KEYSTORE 가 없어 서명하지 않았습니다: %UNSIGNED% & exit /b 0)
 python -X utf8 -I "%~dp0sign_apk.py" "%SFM_KEYSTORE%" "%UNSIGNED%" "%OUT%" "%ANDROID_HOME%\build-tools\35.0.0"
 if errorlevel 1 (echo [실패] 서명 & exit /b 1)
-echo [완료] %OUT%
+rem (2026-12-13) 다른 장비에서 늘 같은 주소로 최신판을 받게 판 번호 없는 이름으로도 둔다 (GitHub release/StockFlowMonitorRS_latest.apk)
+copy /y "%OUT%" "%ROOT%\release\StockFlowMonitorRS_latest.apk" >nul
+echo [완료] %OUT% (+ StockFlowMonitorRS_latest.apk)
 endlocal

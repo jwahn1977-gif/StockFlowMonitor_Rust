@@ -1,7 +1,10 @@
 # StockFlowMonitor_Rust (Tauri 판) — GitHub 에 올리지 않는 것
 config/
 work/
-release/
+release/*
+# (2026-12-13) 다른 장비에서 늘 같은 주소로 받는 최신판만 올린다 (README.md)
+!release/*_latest.apk
+!release/*_latest.zip
 # 빌드 중간물
 dev/app/node_modules/
 dev/app/src-tauri/target/

@@ -26,5 +26,9 @@ copy /y "%CARGO_TARGET_DIR%\release\stockflowmonitor-rs.exe" "%OUT%\StockFlowMon
 copy /y "%CARGO_TARGET_DIR%\release\sfm_cli.exe" "%OUT%\sfm_cli.exe" >nul
 rem 수수료 표 (계좌 평단) - exe 안에도 들어 있지만, 고쳐 쓸 수 있게 옆 library 폴더를 먼저 읽는다
 xcopy /y /i /q "%ROOT%\library" "%OUT%\library" >nul
-echo [완료] %OUT%\StockFlowMonitorRS.exe
+rem (2026-12-13) 다른 장비용 최신 PC 묶음 zip (exe 2 개 + library 만, 쓰면서 생기는 data · config 는 넣지 않음) - GitHub release/StockFlowMonitorRS_PC_latest.zip
+if exist "%ROOT%\release\StockFlowMonitorRS_PC_latest.zip" del "%ROOT%\release\StockFlowMonitorRS_PC_latest.zip"
+"%SystemRoot%\System32\tar.exe" -a -c -f "%ROOT%\release\StockFlowMonitorRS_PC_latest.zip" -C "%ROOT%\release" StockFlowMonitorRS\StockFlowMonitorRS.exe StockFlowMonitorRS\sfm_cli.exe StockFlowMonitorRS\library
+if errorlevel 1 (echo [실패] zip & exit /b 1)
+echo [완료] %OUT%\StockFlowMonitorRS.exe (+ release\StockFlowMonitorRS_PC_latest.zip)
 endlocal

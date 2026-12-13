@@ -1,7 +1,7 @@
 {
   "name": "stockflowmonitor-rs",
   "private": true,
-  "version": "0.9.12",
+  "version": "0.9.13",
   "description": "StockFlowMonitor RS (Rust 시험판) - tauri 명령 도구는 이 폴더 node_modules 에만",
   "scripts": {
     "tauri": "tauri"

@@ -103,6 +103,7 @@ td.l,th.l{text-align:left}
 .note{color:var(--mut);font-size:.88em;line-height:1.5}
 #msg{color:#e5484d;font-weight:700}
 .kpi{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:6px}
+.asof{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin-bottom:6px;padding:6px 12px;border-left:3px solid var(--acc)}
 .view{display:flex;flex-direction:column;gap:8px;min-height:0}
 header button.vw.on{background:rgba(var(--acc-rgb),.3);border-color:var(--acc);font-weight:700}
 #livewrap{position:relative;flex:0 0 auto}
@@ -900,6 +901,22 @@ function N(x){ return x == null ? "-" : Math.round(x).toLocaleString("en-US"); }
 function P(x, d){ return x == null ? "-" : (x > 0 ? "+" : "") + x.toFixed(d == null ? 2 : d) + "%"; }
 function EOK(x){ return x == null ? "-" : (x / 1e8).toLocaleString("en-US", {maximumFractionDigits:0}); }
 function D(s){ return s.slice(2,4) + "/" + s.slice(4,6) + "/" + s.slice(6,8); }
+function DW(s){ var w = new Date(+s.slice(0,4), +s.slice(4,6) - 1, +s.slice(6,8)).getDay(); return D(s) + " (" + (LANG === "en" ? ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"] : ["일","월","화","수","목","금","토"])[w] + ")"; }
+// (v0.9.13) [타점 목록] · [백테스트] 위 기준 줄 - 표는 타점 난 날만 보여 자료가 멈춘 것처럼 보이므로, 자료 마지막 날 · 받은 시각 · 그 뒤 새 타점 없음을 늘 보인다
+function asOfHTML(kind){
+  var S = CUR.series, last = S.date[S.date.length - 1], sg = CUR.signals, ls = sg.length ? sg[sg.length - 1] : null, h = '<div class="card asof">';
+  h += '<span>' + L("자료 기준 ","Data as of ") + '<b>' + DW(last) + '</b></span><span class="note">' + L("받은 시각 ","fetched ") + esc(CUR.fetched || "-") + (CUR.stale ? L(" · 접속 실패 - 이전 자료"," · offline - saved data") : "") + '</span>';
+  if (kind === "sig"){
+    if (!ls) h += '<span>' + L("이 기간 타점 없음","No signals in this period") + '</span>';
+    else { var k = S.date.length - 1 - S.date.indexOf(ls.date), b = ls.type === "BUY";
+      h += '<span>' + L("마지막 타점 ","Last signal ") + '<b class="' + (b ? "buy" : "sell") + '">' + D(ls.date) + " " + (b ? "▲ " + L("매수","BUY") : "▼ " + L("손절","EXIT")) + '</b>'
+        + (k > 0 ? " · " + L("그 뒤 " + k + " 거래일 새 타점 없음", k + " trading day(s) since, no new signal") : " · " + L("마지막 자료일에 난 타점","on the latest day")) + '</span>'; }
+  } else {
+    var t = CUR.backtest.trades, lt = t.length ? t[t.length - 1] : null, st = CUR.state || {};
+    if (lt && lt.open) h += '<span><b class="buy">' + L("보유 중","Holding") + '</b> · ' + D(lt.in) + L(" 매수 "," entry ") + N(lt.in_px) + " → " + D(last) + L(" 종가 "," close ") + N(st.close) + ' <b class="' + (lt.ret >= 0 ? "up" : "dn") + '">' + P(lt.ret) + '</b></span>';
+    else h += '<span>' + L("지금 보유 없음","No open position") + (lt ? " · " + L("마지막 매도 ","last exit ") + D(lt.out) : "") + (st.close ? " · " + D(last) + L(" 종가 "," close ") + N(st.close) + L(" · 외인평단 "," · foreign avg ") + N(st.f_avg) + ' <span class="' + (st.gap >= 0 ? "up" : "dn") + '">' + P(st.gap) + '</span>' : "") + '</span>';
+  }
+  return h + '</div>'; }
 function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }   // ' 도 바꿈 (2026-12-13 검토 P15)
 function $(id){ return document.getElementById(id); }
 
@@ -1334,14 +1351,14 @@ function drawTab(){
   if (!CUR){ el.innerHTML = ""; return; }
   var S = CUR.series, h = "";
   if (TAB === "sig"){
-    h = '<div class="tblbox"><table><tr><th class="l">'+L("일자","Date")+'</th><th class="l">'+L("타점","Signal")+'</th><th class="l">'+L("근거","Reason")+'</th><th>'+L("종가","Close")+'</th><th>'+L("외인평단","Foreign avg")+'</th><th>'+L("괴리","Gap")+'</th><th>'+L("거래량 배율","Vol ratio")+'</th><th>'+L("외인 순매수 (억)","Foreign net (100M)")+'</th><th>MFI</th><th class="l">'+L("확인 조건","Confirmations")+'</th></tr>';
+    h = asOfHTML("sig") + '<div class="tblbox"><table><tr><th class="l">'+L("일자","Date")+'</th><th class="l">'+L("타점","Signal")+'</th><th class="l">'+L("근거","Reason")+'</th><th>'+L("종가","Close")+'</th><th>'+L("외인평단","Foreign avg")+'</th><th>'+L("괴리","Gap")+'</th><th>'+L("거래량 배율","Vol ratio")+'</th><th>'+L("외인 순매수 (억)","Foreign net (100M)")+'</th><th>MFI</th><th class="l">'+L("확인 조건","Confirmations")+'</th></tr>';
     CUR.signals.slice().reverse().forEach(function(s){ var b = s.type === "BUY";
       h += '<tr><td class="l">'+D(s.date)+'</td><td class="l '+(b?"buy":"sell")+'">'+(b?"▲ "+L("매수","BUY"):"▼ "+L("손절","EXIT"))+'</td><td class="l">'+esc(tr(s.why))+'</td><td>'+N(s.close)+'</td><td>'+N(s.avg)+'</td><td class="'+(s.gap>=0?"up":"dn")+'">'+P(s.gap)+'</td><td>'+(s.vratio==null?"-":s.vratio.toFixed(2))+'</td><td class="'+(s.flow>=0?"up":"dn")+'">'+EOK(s.flow)+'</td><td>'+(s.mfi==null?"-":s.mfi)+'</td><td class="l">'+(s.checks.length?s.checks.map(tr).map(esc).join(" · ")+" ("+s.score+")":"-")+'</td></tr>'; });
     h += '</table></div><div class="note">'+L("매수 타점: 외인평단이 멈췄다가 다시 오르는 날 · 외국인 순매수가 다시 시작된 날 · 종가가 외인평단을 위로 넘은 날. 손절 타점: 종가가 외인평단 아래로 내려간 첫날. 확인 조건은 거래량 배율 · 외인 자금 유입 · MFI · OBV 네 가지입니다.",
       "Entry: the day the foreign avg cost resumes rising, foreign net buying restarts, or the close crosses above it. Exit: the first close below the foreign avg cost. Confirmations: volume ratio, foreign inflow, MFI, OBV.")+'</div>';
   } else if (TAB === "bt"){
     var b = CUR.backtest;
-    h = '<div class="card kpi"><span><span class="k">'+L("거래 횟수","Trades")+'</span> <b>'+b.count+'</b></span><span>'+L("승률","Win rate")+' <b>'+(b.win_rate==null?"-":b.win_rate+"%")+'</b></span><span>'+L("평균 수익률","Mean return")+' <b>'+P(b.avg_ret)+'</b></span><span>'+L("최고 / 최저","Best / worst")+' <b class="up">'+P(b.best)+'</b> / <b class="dn">'+P(b.worst)+'</b></span><span>'+L("규칙 누적 수익률","Rule total")+' <b class="'+(b.total>=0?"up":"dn")+'">'+P(b.total)+'</b></span><span>'+L("같은 기간 보유","Buy & hold")+' <b class="'+(b.buy_hold>=0?"up":"dn")+'">'+P(b.buy_hold)+'</b></span></div>'
+    h = asOfHTML("bt") + '<div class="card kpi"><span><span class="k">'+L("거래 횟수","Trades")+'</span> <b>'+b.count+'</b></span><span>'+L("승률","Win rate")+' <b>'+(b.win_rate==null?"-":b.win_rate+"%")+'</b></span><span>'+L("평균 수익률","Mean return")+' <b>'+P(b.avg_ret)+'</b></span><span>'+L("최고 / 최저","Best / worst")+' <b class="up">'+P(b.best)+'</b> / <b class="dn">'+P(b.worst)+'</b></span><span>'+L("규칙 누적 수익률","Rule total")+' <b class="'+(b.total>=0?"up":"dn")+'">'+P(b.total)+'</b></span><span>'+L("같은 기간 보유","Buy & hold")+' <b class="'+(b.buy_hold>=0?"up":"dn")+'">'+P(b.buy_hold)+'</b></span></div>'
       + '<div class="tblbox"><table><tr><th class="l">'+L("매수일","Entry")+'</th><th>'+L("매수가","Entry px")+'</th><th class="l">'+L("매도일","Exit")+'</th><th>'+L("매도가","Exit px")+'</th><th>'+L("수익률","Return")+'</th><th>'+L("보유 일수","Days")+'</th><th>'+L("확인 조건 수","Confirmations")+'</th></tr>';
     b.trades.slice().reverse().forEach(function(t){ h += '<tr><td class="l">'+D(t.in)+'</td><td>'+N(t.in_px)+'</td><td class="l">'+D(t.out)+(t.open?L(" (보유 중)"," (open)"):"")+'</td><td>'+N(t.out_px)+'</td><td class="'+(t.ret>=0?"up":"dn")+'">'+P(t.ret)+'</td><td>'+t.days+'</td><td>'+t.score+'</td></tr>'; });
     h += '</table></div><div class="note">'+L("매수 타점 날 종가에 사서 다음 손절 타점 날 종가에 판 것으로 계산합니다. 수수료 · 세금 · 호가 차이는 넣지 않았습니다. 과거 결과이며 앞으로의 수익을 뜻하지 않습니다.",

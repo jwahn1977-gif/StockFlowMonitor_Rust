@@ -542,7 +542,10 @@ SChart.prototype.draw = function(){
   g.globalAlpha = 1;
   // x 축 글
   g.fillStyle = mut; g.textAlign = "center"; var step = Math.max(1, Math.ceil(m / Math.max(2, Math.floor(plotW / (70 * fs)))));
-  for (i = a; i < b; i += step) g.fillText(D.xlab(i), X(i), Hh - bot / 2);
+  // (v0.9.13) 마지막 봉 날짜는 늘 오른쪽 끝에 (자료가 어디까지 왔는지 보이게) - 겹치는 보통 눈금은 뺌
+  var xEnd = padL + plotW, xGap = 78 * fs;
+  for (i = a; i < b; i += step){ if (b - 1 > a && X(i) > xEnd - xGap) break; g.fillText(D.xlab(i), X(i), Hh - bot / 2); }
+  if (b - 1 > a){ g.textAlign = "right"; g.fillStyle = txt; g.fillText(D.xlab(b - 1), xEnd, Hh - bot / 2); g.fillStyle = mut; }
   // 보이는 봉 개수 (오른쪽 아래, 눈금 칸)
   g.textAlign = "right"; g.fillText(m < D.n ? m + " / " + D.n : m + L(" 봉"," bars"), W - 4, Hh - bot / 2);
   // 내 매매 표시 (◆ B / S)
@@ -563,7 +566,9 @@ SChart.prototype.draw = function(){
     g.fillStyle = "rgba(" + css("--acc-rgb") + ",.15)"; g.fillRect(sx, top, sw, Hh - top - bot); g.strokeStyle = css("--acc"); g.strokeRect(sx + .5, top + .5, sw, Hh - top - bot); }
   // 높이 끌기 중: 칸 높이 표시
   if (this.rs){ g.fillStyle = css("--acc"); g.textAlign = "left";
-    PG.forEach(function(p){ g.fillText(Math.round(p.h) + " px", padL + plotW / 2 + 20, p.y + p.h - F * .7); }); }
+    PG.forEach(function(p){ g.fillText(Math.round(p.h) + " px", padL + plotW / 2 + 20, p.y + p.h - F * .7); });
+    if (this.rs.ed.kind === "total"){ g.font = "bold " + Math.round(F * 1.1) + "px 'Malgun Gothic',Arial"; g.textAlign = "center";
+      g.fillText(L("차트 높이 ","Chart height ") + Math.round(Hh) + " px", padL + plotW / 2, Hh - bot - F * .8); g.font = F + "px 'Malgun Gothic',Arial"; } }
   this.geo = geo;
 };
 SChart.prototype.sub = function(g, sp, pn, geo, F, C){
@@ -649,15 +654,29 @@ SChart.prototype.hitAt = function(p, tol){ tol = tol || 0;
   for (var k = this.hits.length - 1; k >= 0; k--){ var h = this.hits[k]; if (p.x >= h.x - tol && p.x <= h.x + h.w + tol && p.y >= h.y - tol && p.y <= h.y + h.h + tol) return h; } return null; };
 SChart.prototype.rsStart = function(ed, y){ this.rs = {ed:ed, y0:y, hs:this.pg.map(function(p){ return p.h; })}; this.sel = null; this.pan = null;
   if (this.tip) this.tip.style.display = "none"; this.hover = -1; this.my = null; };
-SChart.prototype.rsMove = function(y){ var rs = this.rs, PG = this.pg, me = this; if (!rs || !PG) return; var dy = y - rs.y0, f = this.fitF || 1;
+SChart.prototype.rsMove = function(y){ var rs = this.rs, PG = this.pg, me = this; if (!rs || !PG) return; var dy = y + (rs.extra || 0) - rs.y0, f = this.fitF || 1;
   function mn(p){ return p.k === "main" ? MINH.main : MINH.sub; }
   if (rs.ed.kind === "split"){ var i = rs.ed.i, A = PG[i], B = PG[i + 1]; if (!A || !B) return;
     dy = Math.max(mn(A) - rs.hs[i], Math.min(rs.hs[i + 1] - mn(B), dy));
     this.ph[A.key] = Math.round((rs.hs[i] + dy) / f); this.ph[B.key] = Math.round((rs.hs[i + 1] - dy) / f); }
-  else { var tot = rs.hs.reduce(function(s, h){ return s + h; }, 0), r = Math.max(.35, Math.min(4, (tot + dy) / tot));
+  else { var tot = rs.hs.reduce(function(s, h){ return s + h; }, 0), r = Math.max(.35, (tot + dy) / tot);   // (v0.9.13) 위 한도 4 배 없앰 - [＋] 단추와 같게
     PG.forEach(function(p, k){ me.ph[p.key] = Math.max(mn(p), Math.round(rs.hs[k] * r / f)); }); }
   this.draw(); };
-SChart.prototype.rsEnd = function(){ if (!this.rs) return false; this.rs = null; this.savePH(); this.draw(); return true; };
+SChart.prototype.rsEnd = function(){ if (!this.rs) return false; this.rsAuto(null); this.rs = null; this.savePH(); this.draw(); return true; };
+// (v0.9.13) 아래 날짜 띠를 끄는 손가락 · 마우스가 화면 아래 끝 (56 px) 에 닿으면 화면을 내리며 계속 키운다
+//   (전에는 손가락이 화면 끝에 닿으면 더 못 끌고, 커진 차트의 날짜 띠가 화면 밖으로 나가 다시 잡을 수 없었음)
+function scrollBox(el){ for (var p = el.parentElement; p && p !== document.body; p = p.parentElement){ var s = getComputedStyle(p).overflowY;
+  if ((s === "auto" || s === "scroll") && p.scrollHeight > p.clientHeight + 2) return p; } return document.scrollingElement || document.documentElement; }
+SChart.prototype.rsAuto = function(clientY){ var me = this;
+  if (clientY == null || !this.rs || this.rs.ed.kind !== "total"){ if (this._ra){ clearInterval(this._ra.t); this._ra = null; } return; }
+  var vb = window.innerHeight, sb = scrollBox(this.cv); if (sb !== document.scrollingElement && sb !== document.documentElement) vb = Math.min(vb, sb.getBoundingClientRect().bottom);
+  var over = clientY - (vb - 56);
+  if (over <= 0){ if (this._ra){ clearInterval(this._ra.t); this._ra = null; } return; }
+  if (!this._ra) this._ra = {t:setInterval(function(){ var R = me._ra; if (!R || !me.rs){ return; }
+    var sp = Math.min(18, 4 + R.over * .3), s0 = sb.scrollTop; sb.scrollTop = s0 + sp;
+    if (sb.scrollTop === s0) me.rs.extra = (me.rs.extra || 0) + sp;   // 더 내릴 화면이 없으면 (맨 아래) 끈 거리만큼 그대로 키운다
+    me.rsMove(R.cy - me.cv.getBoundingClientRect().top); }, 30)};
+  this._ra.over = over; this._ra.cy = clientY; };
 SChart.prototype.rsReset = function(ed){ if (ed.kind === "split" && this.pg[ed.i + 1]) this.resetH([this.pg[ed.i].key, this.pg[ed.i + 1].key]); else this.resetH(); };
 
 // ------------------------------------------------------------ 마우스: 끌기 확대 · 휠 · 가운데 버튼 · 오른쪽 끌기 이동 · 칸 경계 끌기 · 범례 누르기
@@ -680,7 +699,7 @@ SChart.prototype.bind = function(){
     if (h && h.id === id){ e.stopPropagation(); h.fn(); } });
   window.addEventListener("mousemove", function(e){
     if (!me.geo) return; var p = pos(e), G = me.geo;
-    if (me.rs){ me.rsMove(p.y); return; }
+    if (me.rs){ me.rsAuto(e.clientY); if (!me._ra) me.rsMove(p.y); return; }
     if (me.drMove(p)) return;
     if (me.opt.onDrag && me.opt.onDrag(e, p, me)) return;
     if (me.pan){ var di = Math.round((me.pan.x - p.x) / G.bw), w = me.pan.b - me.pan.a, a = Math.max(0, Math.min(me.D.n - w, me.pan.a + di)); if (a !== me.a){ me.a = a; me.b = a + w; me.draw(); } return; }
@@ -739,7 +758,7 @@ SChart.prototype.bind = function(){
   }, {passive:false});
   cv.addEventListener("touchmove", function(e){
     if (!T || !me.geo) return; var G = me.geo;
-    if (T.rs){ e.preventDefault(); me.rsMove(tpos(e.touches[0]).y); return; }
+    if (T.rs){ e.preventDefault(); me.rsAuto(e.touches[0].clientY); if (!me._ra) me.rsMove(tpos(e.touches[0]).y); return; }
     if (T.hit){ e.preventDefault(); return; }
     if (T.two && e.touches.length === 2){ e.preventDefault();
       var p0 = tpos(e.touches[0]), p1 = tpos(e.touches[1]), d = Math.abs(p1.x - p0.x) || 1, cx = (p0.x + p1.x) / 2;

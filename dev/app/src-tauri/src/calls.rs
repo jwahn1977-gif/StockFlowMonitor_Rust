@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-pub const VERSION: &str = "0.9.12-RS";   // 판 번호를 올릴 때 Cargo.toml · tauri.conf.json · package.json · build_apk.bat 과 같이 (2026-12-13 빠뜨린 것 고침)
+pub const VERSION: &str = "0.9.13-RS";   // 판 번호를 올릴 때 Cargo.toml · tauri.conf.json · package.json · build_apk.bat 과 같이 (2026-12-13 빠뜨린 것 고침)
 
 fn arg(args: &[Value], i: usize) -> &Value {
     args.get(i).unwrap_or(&Value::Null)

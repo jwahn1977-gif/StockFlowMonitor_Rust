@@ -102,3 +102,23 @@ fn kst_dates() {
     assert_eq!(sfm_rs_lib::py::kst_fmt("%Y%m%d", 0), k.format("%Y%m%d").to_string());
     assert_eq!(sfm_rs_lib::py::kst_fmt("%Y%m%d", 1), (k - chrono::TimeDelta::days(1)).format("%Y%m%d").to_string());
 }
+
+/// 0.9.14: 백테스트 = 타점 다음 거래일 시가 + 왕복 비용, 확인 조건 추가 (파이썬 tests/test_ind_v0914.py 와 같은 뜻)
+#[test]
+fn backtest_next_open() {
+    let px = [100, 100, 101, 104, 106, 103, 98, 97];
+    let fr = [10, 0, 0, 5, 5, 0, -3, 0];
+    let rows: Vec<Value> = (0..px.len())
+        .map(|i| json!({"date": format!("202601{:02}", i + 1), "open": px[i] + 1, "high": px[i] + 2, "low": px[i] - 1, "close": px[i],
+                        "volume": 1000, "frgn": fr[i], "inst": 0, "indiv": 0}))
+        .collect();
+    let b = c::analyze(&rows, &json!({"cost_pct": 1.0}))["backtest"].clone();
+    let t = &b["trades"][0];
+    // 첫날 매수 타점 → 둘째 날 시가 101, 7 일째 손절 타점 → 8 일째 시가 98
+    assert_eq!((t["in"].as_str(), t["in_px"].as_i64()), (Some("20260102"), Some(101)));
+    assert_eq!((t["out"].as_str(), t["out_px"].as_i64()), (Some("20260108"), Some(98)));
+    assert!((t["ret"].as_f64().unwrap() - ((98.0 / 101.0 * 0.99 - 1.0) * 100.0)).abs() < 0.006, "{t}");
+    assert!(b["pending"].is_null());
+    let last = c::analyze(&rows[..7], &Value::Null)["backtest"].clone();
+    assert_eq!(last["pending"]["type"], "SELL");
+}

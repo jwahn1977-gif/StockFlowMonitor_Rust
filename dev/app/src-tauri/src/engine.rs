@@ -58,7 +58,8 @@ pub fn default_settings() -> Value {
             "flow_days": 5,
             "mfi_days": 14,
             "exit_pct": 0.0,
-            "min_score": 0
+            "min_score": 0,
+            "cost_pct": 0.25
         }
     })
 }
@@ -119,8 +120,9 @@ pub fn save_settings(s: &Value) -> Result<(), String> {
 }
 
 /// 규칙 값의 허용 범위 (2026-12-12 검토 P5: 기간 0 → 0 으로 나누기). 파이썬 sfm_core.RULE_RANGE 와 같음
-const RULE_RANGE: [(&str, f64, f64); 8] = [("flat_days", 1.0, 60.0), ("near_pct", 0.0, 50.0), ("vol_window", 1.0, 250.0),
-    ("vol_mult", 0.0, 20.0), ("flow_days", 1.0, 250.0), ("mfi_days", 1.0, 250.0), ("exit_pct", -50.0, 50.0), ("min_score", 0.0, 10.0)];
+const RULE_RANGE: [(&str, f64, f64); 9] = [("flat_days", 1.0, 60.0), ("near_pct", 0.0, 50.0), ("vol_window", 1.0, 250.0),
+    ("vol_mult", 0.0, 20.0), ("flow_days", 1.0, 250.0), ("mfi_days", 1.0, 250.0), ("exit_pct", -50.0, 50.0), ("min_score", 0.0, 10.0),
+    ("cost_pct", 0.0, 5.0)];
 
 /// 규칙 값을 기본값의 형 (정수 · 실수) 으로 바꾸고 범위 안으로 묶는다. 바꿀 수 없는 값은 기본값 (파이썬 clean_rule)
 pub fn clean_rule(rule: &Value) -> Value {
@@ -487,8 +489,20 @@ struct Sig {
     i: usize,
     date: String,
     kind: &'static str,
-    close: i64,
     score: usize,
+}
+
+/// 확인 조건 '60일선 위' · 'CMF 유입' 의 기간 (0.9.14)
+const TREND_DAYS: usize = 60;
+const CMF_DAYS: usize = 20;
+
+/// 차이킨 자금 흐름 (Chaikin Money Flow, -1 ~ 1) - 파이썬 sfm_core.cmf 와 같은 식
+pub fn cmf(h: &[f64], l: &[f64], c: &[f64], v: &[f64], n: usize) -> Vec<Option<f64>> {
+    let mf: Vec<f64> = (0..c.len())
+        .map(|i| if h[i] > l[i] { ((c[i] - l[i]) - (h[i] - c[i])) / (h[i] - l[i]) * v[i] } else { 0.0 })
+        .collect();
+    let (a, b) = (rolling_sum(&mf, n), rolling_sum(v, n));
+    (0..c.len()).map(|i| if i + 1 >= n && b[i] != 0.0 { Some(a[i] / b[i]) } else { None }).collect()
 }
 
 /// 일별 자료 → 평단 · 지표 · 신호 · 백테스트
@@ -498,6 +512,7 @@ pub fn analyze(rows: &[Value], rule: &Value) -> Value {
     let (flat_days, vol_window, vol_mult, flow_days, mfi_days, exit_pct) =
         (gf("flat_days"), gf("vol_window") as usize, gf("vol_mult"), gf("flow_days") as usize, gf("mfi_days") as usize, gf("exit_pct"));
     let min_score = gf("min_score").trunc() as i64;
+    let cost_pct = gf("cost_pct");
 
     let n = rows.len();
     let gi = |r: &Value, k: &str| as_i(&r[k]).unwrap_or(0);
@@ -529,11 +544,14 @@ pub fn analyze(rows: &[Value], rule: &Value) -> Value {
     let i_amt: Vec<f64> = (0..n).map(|i| (ins[i] * ci[i]) as f64).collect();
     let p_amt: Vec<f64> = (0..n).map(|i| (ind[i] * ci[i]) as f64).collect();
     let f_flow = rolling_sum(&f_amt, flow_days);
+    let i_flow = rolling_sum(&i_amt, flow_days);
     let f_cum = rolling_sum(&f_amt, n + 1);
     let i_cum = rolling_sum(&i_amt, n + 1);
     let p_cum = rolling_sum(&p_amt, n + 1);
     let ob = obv(&ci, &vi);
     let mf = mfi(&h, &l, &c, &v, mfi_days);
+    let ma_t = sma(&c, TREND_DAYS);
+    let cm = cmf(&h, &l, &c, &v, CMF_DAYS);
 
     let mut signals: Vec<Value> = Vec::new();
     let mut sigs: Vec<Sig> = Vec::new();
@@ -575,6 +593,15 @@ pub fn analyze(rows: &[Value], rule: &Value) -> Value {
         if i > 0 && ob[i] > ob[i - 1] {
             chk.push("OBV 상승");
         }
+        if ma_t[i].map_or(false, |m| c[i] > m) {               // 여기부터 0.9.14 - 타점은 그대로, 확인 조건만 늘림
+            chk.push("60일선 위");
+        }
+        if f_flow[i] > 0.0 && i_flow[i] > 0.0 {
+            chk.push("외인·기관 동반");
+        }
+        if cm[i].map_or(false, |x| x > 0.0) {
+            chk.push("CMF 유입");
+        }
         let mut sig: Option<(&'static str, &'static str)> = None;
         if a.is_some() {
             if below && !was_below {
@@ -598,7 +625,7 @@ pub fn analyze(rows: &[Value], rule: &Value) -> Value {
                 "vratio": vr, "flow": pyround_i(f_flow[i]), "mfi": fopt(mf[i].map(|m| pyround(m, 1))),
                 "checks": chk, "score": chk.len()
             }));
-            sigs.push(Sig { i, date: dates[i].clone(), kind, close: ci[i], score: chk.len() });
+            sigs.push(Sig { i, date: dates[i].clone(), kind, score: chk.len() });
         }
         flat = if rising { 0.0 } else { flat + 1.0 };
         was_below = below;
@@ -671,50 +698,83 @@ pub fn analyze(rows: &[Value], rule: &Value) -> Value {
                "frgn": fr[i], "has_flow": has_flow[i], "last_signal": signals.last().cloned().unwrap_or(Value::Null)})
     };
 
-    let bt = backtest(&dates, &ci, &sigs, min_score);
+    let bt = backtest(&dates, &oi, &ci, &sigs, min_score, cost_pct);
     json!({"series": Value::Object(series), "signals": signals, "state": state, "backtest": bt, "rule": rr})
 }
 
-/// 매수 신호 날 종가에 사서 첫 손절 신호 날 종가에 판다 (수수료 · 세금 · 호가 차이 제외)
-fn backtest(dates: &[String], close: &[i64], signals: &[Sig], min_score: i64) -> Value {
+/// 타점 다음 거래일 시가에 사고판다 (외국인 순매수는 장 마감 뒤 확정, 0.9.14). 왕복 비용 cost_pct % 는 팔 때 한 번에 뺀다.
+/// 시가가 0 인 날 (거래 정지) 은 종가. 파이썬 sfm_core.backtest 와 같음
+fn backtest(dates: &[String], open: &[i64], close: &[i64], signals: &[Sig], min_score: i64, cost_pct: f64) -> Value {
+    let n = close.len();
+    let keep = 1.0 - cost_pct / 100.0;
+    let px_at = |j: usize| if open[j] != 0 { open[j] } else { close[j] };
     let mut trades: Vec<Value> = Vec::new();
     let mut rets: Vec<f64> = Vec::new();
-    let mut pos: Option<&Sig> = None;
-    let ret = |a: i64, b: i64| pyround((a as f64 / b as f64 - 1.0) * 100.0, 2);
+    let mut spans: Vec<(usize, usize, i64, f64)> = Vec::new();  // 산 날 · 판 날 (보유 중 = n) · 산 값 · 비용 뺀 배율
+    let mut pos: Option<(&Sig, usize, i64)> = None;
+    let mut pending = Value::Null;
+    let mut close_trade = |p: (&Sig, usize, i64), j: usize, px: i64, is_open: bool| {
+        let (s, i0, px0) = p;
+        let g = px as f64 / px0 as f64 * keep;
+        let r = pyround((g - 1.0) * 100.0, 2);
+        trades.push(json!({"in": dates[i0], "in_px": px0, "out": dates[j], "out_px": px, "ret": r,
+                           "days": j - i0, "score": s.score, "open": is_open}));
+        rets.push(r);
+        spans.push((i0, if is_open { n } else { j }, px0, g));
+    };
     for s in signals {
+        let j = s.i + 1;
         if s.kind == "BUY" && pos.is_none() && s.score as i64 >= min_score {
-            pos = Some(s);
+            if j < n {
+                pos = Some((s, j, px_at(j)));
+            } else {
+                pending = json!({"type": "BUY", "date": s.date});   // 마지막 날 타점 - 다음 거래일 시가 예정
+            }
         } else if s.kind == "SELL" {
             if let Some(p) = pos {
-                let r = ret(s.close, p.close);
-                trades.push(json!({"in": p.date, "in_px": p.close, "out": s.date, "out_px": s.close, "ret": r,
-                                   "days": s.i - p.i, "score": p.score, "open": false}));
-                rets.push(r);
-                pos = None;
+                if j < n {
+                    close_trade(p, j, px_at(j), false);
+                    pos = None;
+                } else {
+                    pending = json!({"type": "SELL", "date": s.date});
+                }
             }
         }
     }
-    if let (Some(p), Some(&cl)) = (pos, close.last()) {
-        let r = ret(cl, p.close);
-        trades.push(json!({"in": p.date, "in_px": p.close, "out": dates[dates.len() - 1], "out_px": cl, "ret": r,
-                           "days": close.len() - 1 - p.i, "score": p.score, "open": true}));
-        rets.push(r);
+    if let Some(p) = pos {
+        close_trade(p, n - 1, close[n - 1], true);
+    }
+    // 최대 낙폭: 날마다 종가로 잰 자산이 그때까지의 최고에서 가장 많이 내려간 %
+    let (mut eq, mut peak, mut mdd, mut k) = (1.0_f64, 1.0_f64, 0.0_f64, 0usize);
+    let (mut h_peak, mut h_mdd) = (0.0_f64, 0.0_f64);
+    for i in 0..n {
+        let c = close[i] as f64;
+        if k < spans.len() && spans[k].1 == i {
+            eq *= spans[k].3;
+            k += 1;
+        }
+        let m = if k < spans.len() && spans[k].0 <= i { eq * (c / spans[k].2 as f64) } else { eq };
+        peak = peak.max(m);
+        mdd = mdd.min(m / peak - 1.0);
+        h_peak = h_peak.max(c);
+        h_mdd = h_mdd.min(if h_peak != 0.0 { c / h_peak - 1.0 } else { 0.0 });
     }
     let wins = rets.iter().filter(|&&r| r > 0.0).count();
     let mut total = 1.0;
     for r in &rets {
         total *= 1.0 + r / 100.0;
     }
-    let bh = if close.is_empty() { 0.0 } else { (close[close.len() - 1] as f64 / close[0] as f64 - 1.0) * 100.0 };
-    let k = rets.len();
+    let bh = if n == 0 { 0.0 } else { (close[n - 1] as f64 / close[0] as f64 * keep - 1.0) * 100.0 };
+    let cnt = rets.len();
     let sum = pysum(rets.iter().copied()); // 파이썬 sum() 과 같은 보정 합산
     json!({
-        "trades": trades, "count": k,
-        "win_rate": if k > 0 { fnum(pyround(100.0 * wins as f64 / k as f64, 1)) } else { Value::Null },
-        "avg_ret": if k > 0 { fnum(pyround(sum / k as f64, 2)) } else { Value::Null },
-        "worst": if k > 0 { fnum(rets.iter().cloned().fold(f64::INFINITY, f64::min)) } else { Value::Null },
-        "best": if k > 0 { fnum(rets.iter().cloned().fold(f64::NEG_INFINITY, f64::max)) } else { Value::Null },
-        "total": pyround((total - 1.0) * 100.0, 2), "buy_hold": pyround(bh, 2)
+        "trades": trades, "count": cnt,
+        "win_rate": if cnt > 0 { fnum(pyround(100.0 * wins as f64 / cnt as f64, 1)) } else { Value::Null },
+        "avg_ret": if cnt > 0 { fnum(pyround(sum / cnt as f64, 2)) } else { Value::Null },
+        "worst": if cnt > 0 { fnum(rets.iter().cloned().fold(f64::INFINITY, f64::min)) } else { Value::Null },
+        "best": if cnt > 0 { fnum(rets.iter().cloned().fold(f64::NEG_INFINITY, f64::max)) } else { Value::Null },
+        "total": pyround((total - 1.0) * 100.0, 2), "buy_hold": pyround(bh, 2),
+        "mdd": pyround(mdd * 100.0, 2), "hold_mdd": pyround(h_mdd * 100.0, 2), "cost_pct": cost_pct, "pending": pending
     })
 }
 

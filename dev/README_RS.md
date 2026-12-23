@@ -1,6 +1,6 @@
 # StockFlowMonitor RS (Rust 판) — 개발 기록
 
-> **📢 2026-12-23 클라우드 세션 알림**: 0.9.14 화면 고침 올림, **빌드 안 함** ([타점 목록] 위 현재 상태 줄, Python 판 `index.html` 과 같음). 판 번호는 0.9.13-RS 그대로 → 빌드할 때 0.9.14 (versionCode 9014) 로 올린다. 손대기 전에 `git pull`.
+> **📢 2026-12-23 클라우드 세션 알림**: 0.9.14 화면 고침 올림, **빌드 안 함** ([타점 목록] 위 현재 상태 줄 · 확인 조건 3 가지 · 보조지표 ADX · ATR · CMF · 백테스트 다음 거래일 시가 + 왕복 비용, `engine.rs` 도 바뀜 - 자세히 Python 판 `dev\NEXT_RELEASE.md` 0.9.14). 판 번호는 0.9.13-RS 그대로 → 빌드할 때 0.9.14 (versionCode 9014) 로 올린다. 손대기 전에 `git pull`.
 
 > **📢 2026-12-14 00:07 옛 PC 알림**: 0.9.13-RS 올림 (APK versionCode 9013 · PC exe). 화면 고침은 Python 판과 같음 (차트 높이 끌기 자동 스크롤 · 표 위 기준 줄 · 마지막 날짜). `dev\build_apk.bat` 줄 끝을 CRLF 로, `.gitattributes` 추가. 자세히 Python 판 `dev\HANDOFF_LG.md` 맨 위. LG 에서 손대기 전에 `git pull`.
 

@@ -739,7 +739,7 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
    <b>1. 무엇을 보여 주나</b><br>계산 시작일부터 개인 · 외국인 · 기관의 일별 순매수 수량을 쌓아 투자자별 매수평단을 계산하고, 주가와 함께 그립니다.<br>
    순매수한 날: 평단 = (평단 × 보유량 + 종가 × 순매수량) ÷ (보유량 + 순매수량). 순매도한 날: 평단은 그대로, 보유량만 줄어듭니다. 보유량이 0 이 되면 다음 순매수에서 평단이 새로 시작합니다.<br><br>
    <b>2. 따라 하기</b><br>① 관심 종목 칸에서 종목을 누릅니다 (넓은 PC 화면은 왼쪽에 붙어 있고, 폭 1100 px 이하는 머리글 [☰] 로 엽니다. 없으면 검색 칸에 이름이나 코드 6 자리 → [찾기]).<br>② 위 카드에서 종가와 외인평단의 괴리, 구간(손절 조건 · 보유 조건 · 관찰)을 봅니다.<br>③ 차트: 검은 점선 = 주가, 빨강 = 외인평단, 파랑 = 기관평단, 초록 = 개인평단. ▲ = 매수 타점, ▼ = 손절 타점. 파란 음영 = 종가가 외인평단 아래인 날. 마우스를 올리면 그날 값이 나옵니다.<br>④ 아래 칸: 거래량과 평균, 투자자별 누적 순매수 금액(자금 흐름), MFI.<br>⑤ [타점 목록] · [백테스트] · [일별 자료] · [규칙 설정] 탭으로 근거와 과거 결과를 확인합니다.<br>⑥ 머리글 [↻] (자료 새로 받기) 로 최신 자료를 받습니다 (그냥 열면 10 분 안에 받은 자료를 다시 씁니다).<br><br>
-   <b>3. 타점 규칙</b><br>매수: 외인평단이 멈췄다가 다시 오르는 날 · 외국인 순매수가 다시 시작된 날 · 종가가 외인평단을 위로 넘은 날.<br>손절: 종가가 외인평단 아래로 내려간 첫날.<br>확인 조건 (많을수록 ▲ 가 큼): 거래량 배율 ≥ 기준 · 외인 순매수 금액 누적 &gt; 0 · MFI 상승 · OBV 상승.<br><br>
+   <b>3. 타점 규칙</b><br>매수: 외인평단이 멈췄다가 다시 오르는 날 · 외국인 순매수가 다시 시작된 날 · 종가가 외인평단을 위로 넘은 날.<br>손절: 종가가 외인평단 아래로 내려간 첫날.<br>확인 조건 (많을수록 ▲ 가 큼): 거래량 배율 ≥ 기준 · 외인 순매수 금액 누적 &gt; 0 · MFI 상승 · OBV 상승 · 종가가 60 일 이동평균 위 (계산 시작일부터 60 거래일 뒤) · 외국인과 기관 순매수 금액 누적이 함께 &gt; 0 · CMF (20) &gt; 0. 확인 조건은 타점을 만들거나 없애지 않습니다.<br><br>
    <b>4. 선 · 타점 숨기기</b><br>차트 위 범례(주가 · 개인 · 외인 · 기관 평단 · 타점)를 누르면 그 선을 숨기고, 다시 누르면 보입니다 (다시 열어도 유지). 주가 · 평단 선은 장중 분봉 차트에도 같이 적용됩니다.<br>▲ 매수 · ▼ 손절 타점은 범례 외에 [⚙] 차트 설정 · [보조지표 ▾] 칸의 '▲ 매수 · ▼ 손절 타점' 체크로도 켜고 끕니다. 일봉 분석 차트 (일 · 주 · 월) 와 장중 분봉 차트는 따로 기억합니다 (일반 차트에는 타점이 없음).<br><br>
    <b>5. 일자별 브리핑</b><br>[일자별 브리핑] 탭에서 일자를 고르고 [보고서 만들기] 를 누르거나, 일봉 차트에서 날짜를 누르면 그날 보고서가 나옵니다. 가격 · 거래량 · 장중 30 분봉 흐름 · 투자자별 수급 · 매수평단 · 자금 흐름 지표 · 타점 · 관찰 포인트를 담고, 파일은 data\briefing 폴더에 저장됩니다.<br>
    [AI 해설 포함] 을 켜면 고른 AI(Claude · Gemini · GPT)가 보고서 숫자로 해설을 덧붙입니다. [AI 연결 설정] 에서 AI · 모델 · API 키를 넣고 [저장] 합니다. 키가 없으면 규칙 기반 보고서만 만듭니다.<br><br>
@@ -763,7 +763,8 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
    <b>8. 보조지표</b><br>차트 도구 띠의 [보조지표 ▾] (또는 칸 오른쪽 위 ☰) 에서 켜고 끕니다 (차트마다 따로 기억). 고르는 칸은 차트 칸 안에 열리고, 폭 600 px 이하 휴대폰에서는 화면 아래쪽에서 올라옵니다 ([닫기] 또는 바깥을 누르면 닫힘). 자금 흐름 · 일별 순매수 칸도 여기서 켜고 끕니다.<br>
    · 이동평균 5 · 10 · 20 · 60 (처음부터 켜짐) · 120, 볼린저 밴드 (20 일, ±2σ)<br>
    · 매물대: 보이는 구간의 저가 ~ 고가를 10 구간으로 나눈 거래량, 구간마다 '비중 % [거래량]'. 현재가가 든 구간 = 빨강 테두리, 거래량이 가장 많은 구간 = 파랑<br>
-   · 거래량 (이평 5 · 10 · 20) · RSI (14) + 신호선 (9, 기준선 30 / 70, 70 위 · 30 아래 칠함, 두 선이 엇갈린 곳 ▲▼) · MACD (12, 26, 9) · 스토캐스틱 (14, 3, 3, 기준선 20 / 80) · OBV · MFI (14)<br><br>
+   · 거래량 (이평 5 · 10 · 20) · RSI (14) + 신호선 (9, 기준선 30 / 70, 70 위 · 30 아래 칠함, 두 선이 엇갈린 곳 ▲▼) · MACD (12, 26, 9) · 스토캐스틱 (14, 3, 3, 기준선 20 / 80) · OBV · MFI (14)<br>
+   · ADX (14, 추세 강도 - 기준선 20, +DI 빨강 / -DI 파랑) · ATR (14, 하루 변동 폭 ÷ 종가 %) · CMF (20, 0 위 = 자금 유입)<br><br>
    <b>9. 미국 시장</b><br>머리글 [미국 시장]: 나스닥 · 다우 · S&amp;P 500 · 필라델피아 반도체 지수와 관심 종목 시세(7 초 갱신, 프리 · 애프터 · 데이마켓 가격 따로 표시).
    위 칸에 종목 이름이나 기호(예: TSLA)를 넣고 [찾기] → 나온 단추를 누르면 관심 종목에 더합니다. ✕ 로 뺍니다. 표의 종목을 누르면 일봉 차트(3 개월 ~ 3 년)가 나옵니다.
    미국은 분봉과 투자자별 수급이 공개되지 않아 일봉과 보조지표만 봅니다.<br><br>
@@ -816,7 +817,7 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
    <b>1. What it shows</b><br>Daily net buying of retail, foreign and institutional investors is accumulated from the start date to estimate each group's average cost, plotted with the price.<br>
    Net-buy day: avg = (avg × holding + close × net buy) ÷ (holding + net buy). Net-sell day: avg unchanged, holding decreases. When the holding reaches 0 the average restarts at the next net buy.<br><br>
    <b>2. Steps</b><br>① Pick a stock in the watchlist (docked on the left on wide PC screens; open it with [☰] in the header at 1100 px or less. To add one, type a name or 6-digit code in the search box → [Find]).<br>② Read the gap between close and foreign avg cost and the zone (Stop · Hold · Watch).<br>③ Chart: dashed = close, red = foreign, blue = institutional, green = retail avg cost. ▲ entry, ▼ exit. Blue shade = close below the foreign avg cost. Hover for daily values.<br>④ Lower panes: volume and mean, cumulative net buy amount (money flow), MFI.<br>⑤ Tabs: Signals · Backtest · Daily data · Rule settings.<br>⑥ [↻] (refresh data) in the header downloads the latest data.<br><br>
-   <b>3. Rules</b><br>Entry: foreign avg cost resumes rising, foreign net buying restarts, or the close crosses above the foreign avg cost.<br>Exit: first close below the foreign avg cost.<br>Confirmations: volume ratio, foreign inflow, MFI rising, OBV rising.<br><br>
+   <b>3. Rules</b><br>Entry: foreign avg cost resumes rising, foreign net buying restarts, or the close crosses above the foreign avg cost.<br>Exit: first close below the foreign avg cost.<br>Confirmations: volume ratio, foreign inflow, MFI rising, OBV rising, close above the 60-day average (needs 60 trading days from the start date), foreign and institutional net buying both &gt; 0, CMF (20) &gt; 0. Confirmations never create or remove signals.<br><br>
    <b>4. Show / hide lines and marks</b><br>Click a legend item (close · retail · foreign · institutional avg cost · signals) to hide or show it (remembered). Close and avg-cost lines also apply to the intraday chart.<br>The ▲ entry · ▼ exit marks can also be switched with the '▲ Entry · ▼ Exit marks' check box in [⚙] chart settings or [Indicators ▾]. The daily analysis chart (day · week · month) and the intraday chart remember it separately (the standard chart has no marks).<br><br>
    <b>5. Daily briefing</b><br>In the [Daily briefing] tab pick a date and press [Make report], or click a day on the daily chart. The report (in Korean) covers price, volume, 30-min intraday flow, investor flows, average costs, money-flow indicators, signals and watch points, and is saved in data\briefing.<br>
    Tick [Include AI commentary] to add commentary from Claude · Gemini · GPT; set provider, model and API key in [AI connection].<br><br>
@@ -840,7 +841,8 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
    <b>8. Indicators</b><br>Toggle them in [Indicators ▾] on each chart toolbar or ☰ at the top-right of a pane (remembered per chart; the list opens inside the chart area, and slides up from the bottom on phones of 600 px or less - [Close] or tap outside to close). The fund-flow and daily net-buying panes are switched here too.<br>
    · MA 5 · 10 · 20 · 60 (on by default) · 120, Bollinger (20, ±2σ)<br>
    · Volume profile: volume in 10 bins from the low to the high of the visible range, each labelled 'share % [volume]'; the bin holding the last price = red outline, the largest bin = blue<br>
-   · Volume (MA 5 · 10 · 20) · RSI (14) + signal (9; 30 / 70 lines, shaded above 70 and below 30, ▲▼ where the two lines cross) · MACD (12, 26, 9) · Stochastic (14, 3, 3) · OBV · MFI (14)<br><br>
+   · Volume (MA 5 · 10 · 20) · RSI (14) + signal (9; 30 / 70 lines, shaded above 70 and below 30, ▲▼ where the two lines cross) · MACD (12, 26, 9) · Stochastic (14, 3, 3) · OBV · MFI (14)<br>
+   · ADX (14, trend strength; line at 20, +DI red / -DI blue) · ATR (14, % of close) · CMF (20, above 0 = inflow)<br><br>
    <b>9. US market</b><br>[US market] shows the Nasdaq · Dow · S&amp;P 500 · SOX indices and watchlist quotes (7 s; pre / after / overnight prices shown separately).
    Type a name or ticker (e.g. TSLA) → [Find] → click a result to add it; ✕ removes it. Click a row for its daily chart (3 M - 3 Y). No intraday bars or investor flows are published for US stocks.<br><br>
    <b>10. Market map</b><br>[Market map] groups the largest US · KOSPI · KOSDAQ · all-Korea stocks (100 - 500) by sector; tile size = market cap, colour = change
@@ -890,7 +892,7 @@ var EN = {
   "외인평단 상승 시작 (순매수 재개)":"Foreign avg cost starts rising (net buying resumed)",
   "외인 순매수 재개 (평단 새로 시작)":"Foreign net buying resumed (avg cost restarted)",
   "종가가 외인평단을 상향 돌파":"Close crossed above foreign avg cost",
-  "거래량":"Volume","외인 자금 유입":"Foreign inflow","MFI 상승":"MFI rising","OBV 상승":"OBV rising",
+  "거래량":"Volume","외인 자금 유입":"Foreign inflow","MFI 상승":"MFI rising","OBV 상승":"OBV rising","60일선 위":"Above MA60","외인·기관 동반":"Foreign + inst. buying","CMF 유입":"CMF inflow",
   "외인평단 없음 (기간 안에 외국인 순매수가 없음)":"No foreign avg cost (no foreign net buying in the period)",
   "종가가 외인평단 아래 - 규칙의 손절 조건 구간":"Close below foreign avg cost - stop-loss condition of the rule",
   "종가가 외인평단 위 · 평단 상승 중 - 규칙의 보유 조건 구간":"Close above foreign avg cost · avg rising - hold condition of the rule",
@@ -915,6 +917,7 @@ function asOfHTML(kind){
     var t = CUR.backtest.trades, lt = t.length ? t[t.length - 1] : null, st = CUR.state || {};
     if (lt && lt.open) h += '<span><b class="buy">' + L("보유 중","Holding") + '</b> · ' + D(lt.in) + L(" 매수 "," entry ") + N(lt.in_px) + " → " + D(last) + L(" 종가 "," close ") + N(st.close) + ' <b class="' + (lt.ret >= 0 ? "up" : "dn") + '">' + P(lt.ret) + '</b></span>';
     else h += '<span>' + L("지금 보유 없음","No open position") + (lt ? " · " + L("마지막 매도 ","last exit ") + D(lt.out) : "") + (st.close ? " · " + D(last) + L(" 종가 "," close ") + N(st.close) + L(" · 외인평단 "," · foreign avg ") + N(st.f_avg) + ' <span class="' + (st.gap >= 0 ? "up" : "dn") + '">' + P(st.gap) + '</span>' : "") + '</span>';
+    var pd = CUR.backtest.pending; if (pd) h += '<span><b class="' + (pd.type === "BUY" ? "buy" : "sell") + '">' + (pd.type === "BUY" ? L("다음 거래일 시가 매수로 계산 예정","entry at the next open") : L("다음 거래일 시가 매도로 계산 예정","exit at the next open")) + '</b></span>';
   }
   return h + '</div>'; }
 // (v0.9.14) [타점 목록] 위 현재 상태 줄 - 타점 규칙 (sfm_core.analyze) 과 같은 조건으로 지금 구간 · 며칠째 · 다음 타점 조건을 구한다 (시험 tests\test_now_line.py)
@@ -1241,7 +1244,7 @@ function dayData(){
   return {n:S.date.length, o:S.open, h:S.high, l:S.low, c:S.close, v:S.volume, mfi:S.mfi, fmt:N, lineDash:[5,3], t:S.date, drawKey:CODE + "_day", myTrades:my.marks,
     xlab:function(i){ return D(S.date[i]); },
     lines:[{arr:S.p_avg, color:COL.p, w:1.6, key:"p"}, {arr:S.i_avg, color:COL.i, w:1.8, key:"i"}, {arr:S.f_avg, color:COL.f, w:2.4, key:"f"}].concat(my.line),
-    marks:CUR.signals.map(function(s){ return {i:s.i, type:s.type, size:6 + s.score * 1.5}; }),
+    marks:CUR.signals.map(function(s){ return {i:s.i, type:s.type, size:6 + s.score * .9}; }),
     shade:function(i){ return S.f_avg[i] != null && S.close[i] < S.f_avg[i] ? "rgba(59,130,246,.10)" : null; },
     panes:flowPanes({p:S.p_cum, i:S.i_cum, f:S.f_cum}, {f:S.f_amt, i:S.i_amt, p:S.p_amt}, S.hold, "day")};
 }
@@ -1294,7 +1297,7 @@ function periodData(P0){
   var dates = R.map(function(r){ return r.date; }), pick = function(k){ return R.map(function(r){ return r[k]; }); };
   var c = pick("close"), fA = at(S.f_avg), my = mine(CODE, dates), T = MYTRV[CODE] || [], myMarks = [];
   T.forEach(function(t){ var k = kidx[pkey(t.date, u)]; if (k != null) myMarks.push({i:k, side:t.side, price:t.price}); });   // ◆ = 그 날이 든 주 · 달
-  var sig = []; CUR.signals.forEach(function(s){ var k = kidx[pkey(s.date, u)]; if (k != null) sig.push({i:k, type:s.type, size:6 + s.score * 1.5}); });
+  var sig = []; CUR.signals.forEach(function(s){ var k = kidx[pkey(s.date, u)]; if (k != null) sig.push({i:k, type:s.type, size:6 + s.score * .9}); });
   var o = OV.filter(function(x){ return x.code === CODE; })[0], q = o && o.q;
   var amt = {f:sm("f"), i:sm("i"), p:sm("p")};
   return {n:n, o:pick("open"), h:pick("high"), l:pick("low"), c:c, v:pick("volume"), fmt:N, lineDash:[5,3], t:dates, per:u, di:di, keys:keys, amt:amt,
@@ -1380,15 +1383,15 @@ function drawTab(){
     h = asOfHTML("sig") + nowHTML() + '<div class="tblbox"><table><tr><th class="l">'+L("일자","Date")+'</th><th class="l">'+L("타점","Signal")+'</th><th class="l">'+L("근거","Reason")+'</th><th>'+L("종가","Close")+'</th><th>'+L("외인평단","Foreign avg")+'</th><th>'+L("괴리","Gap")+'</th><th>'+L("거래량 배율","Vol ratio")+'</th><th>'+L("외인 순매수 (억)","Foreign net (100M)")+'</th><th>MFI</th><th class="l">'+L("확인 조건","Confirmations")+'</th></tr>';
     CUR.signals.slice().reverse().forEach(function(s){ var b = s.type === "BUY";
       h += '<tr><td class="l">'+D(s.date)+'</td><td class="l '+(b?"buy":"sell")+'">'+(b?"▲ "+L("매수","BUY"):"▼ "+L("손절","EXIT"))+'</td><td class="l">'+esc(tr(s.why))+'</td><td>'+N(s.close)+'</td><td>'+N(s.avg)+'</td><td class="'+(s.gap>=0?"up":"dn")+'">'+P(s.gap)+'</td><td>'+(s.vratio==null?"-":s.vratio.toFixed(2))+'</td><td class="'+(s.flow>=0?"up":"dn")+'">'+EOK(s.flow)+'</td><td>'+(s.mfi==null?"-":s.mfi)+'</td><td class="l">'+(s.checks.length?s.checks.map(tr).map(esc).join(" · ")+" ("+s.score+")":"-")+'</td></tr>'; });
-    h += '</table></div><div class="note">'+L("매수 타점: 외인평단이 멈췄다가 다시 오르는 날 · 외국인 순매수가 다시 시작된 날 · 종가가 외인평단을 위로 넘은 날. 손절 타점: 종가가 외인평단 아래로 내려간 첫날. 확인 조건은 거래량 배율 · 외인 자금 유입 · MFI · OBV 네 가지입니다.",
-      "Entry: the day the foreign avg cost resumes rising, foreign net buying restarts, or the close crosses above it. Exit: the first close below the foreign avg cost. Confirmations: volume ratio, foreign inflow, MFI, OBV.")+'</div>';
+    h += '</table></div><div class="note">'+L("매수 타점: 외인평단이 멈췄다가 다시 오르는 날 · 외국인 순매수가 다시 시작된 날 · 종가가 외인평단을 위로 넘은 날. 손절 타점: 종가가 외인평단 아래로 내려간 첫날. 확인 조건은 거래량 배율 · 외인 자금 유입 · MFI · OBV · 60일선 위 · 외인·기관 동반 · CMF 일곱 가지입니다 (타점을 만들거나 없애지 않음).",
+      "Entry: the day the foreign avg cost resumes rising, foreign net buying restarts, or the close crosses above it. Exit: the first close below the foreign avg cost. Confirmations (they never create or remove signals): volume ratio, foreign inflow, MFI, OBV, above MA60, foreign + inst. buying, CMF.")+'</div>';
   } else if (TAB === "bt"){
     var b = CUR.backtest;
-    h = asOfHTML("bt") + '<div class="card kpi"><span><span class="k">'+L("거래 횟수","Trades")+'</span> <b>'+b.count+'</b></span><span>'+L("승률","Win rate")+' <b>'+(b.win_rate==null?"-":b.win_rate+"%")+'</b></span><span>'+L("평균 수익률","Mean return")+' <b>'+P(b.avg_ret)+'</b></span><span>'+L("최고 / 최저","Best / worst")+' <b class="up">'+P(b.best)+'</b> / <b class="dn">'+P(b.worst)+'</b></span><span>'+L("규칙 누적 수익률","Rule total")+' <b class="'+(b.total>=0?"up":"dn")+'">'+P(b.total)+'</b></span><span>'+L("같은 기간 보유","Buy & hold")+' <b class="'+(b.buy_hold>=0?"up":"dn")+'">'+P(b.buy_hold)+'</b></span></div>'
+    h = asOfHTML("bt") + '<div class="card kpi"><span><span class="k">'+L("거래 횟수","Trades")+'</span> <b>'+b.count+'</b></span><span>'+L("승률","Win rate")+' <b>'+(b.win_rate==null?"-":b.win_rate+"%")+'</b></span><span>'+L("평균 수익률","Mean return")+' <b>'+P(b.avg_ret)+'</b></span><span>'+L("최고 / 최저","Best / worst")+' <b class="up">'+P(b.best)+'</b> / <b class="dn">'+P(b.worst)+'</b></span><span>'+L("규칙 누적 수익률","Rule total")+' <b class="'+(b.total>=0?"up":"dn")+'">'+P(b.total)+'</b></span><span>'+L("같은 기간 보유","Buy & hold")+' <b class="'+(b.buy_hold>=0?"up":"dn")+'">'+P(b.buy_hold)+'</b></span><span>'+L("최대 낙폭 규칙 / 보유","Max drawdown rule / hold")+' <b class="dn">'+P(b.mdd)+'</b> / <b class="dn">'+P(b.hold_mdd)+'</b></span></div>'
       + '<div class="tblbox"><table><tr><th class="l">'+L("매수일","Entry")+'</th><th>'+L("매수가","Entry px")+'</th><th class="l">'+L("매도일","Exit")+'</th><th>'+L("매도가","Exit px")+'</th><th>'+L("수익률","Return")+'</th><th>'+L("보유 일수","Days")+'</th><th>'+L("확인 조건 수","Confirmations")+'</th></tr>';
     b.trades.slice().reverse().forEach(function(t){ h += '<tr><td class="l">'+D(t.in)+'</td><td>'+N(t.in_px)+'</td><td class="l">'+D(t.out)+(t.open?L(" (보유 중)"," (open)"):"")+'</td><td>'+N(t.out_px)+'</td><td class="'+(t.ret>=0?"up":"dn")+'">'+P(t.ret)+'</td><td>'+t.days+'</td><td>'+t.score+'</td></tr>'; });
-    h += '</table></div><div class="note">'+L("매수 타점 날 종가에 사서 다음 손절 타점 날 종가에 판 것으로 계산합니다. 수수료 · 세금 · 호가 차이는 넣지 않았습니다. 과거 결과이며 앞으로의 수익을 뜻하지 않습니다.",
-      "Buy at the close of an entry day, sell at the close of the next exit day. No fees, tax or slippage. Past results do not indicate future returns.")+'</div>';
+    h += '</table></div><div class="note">'+L("매수 타점 다음 거래일 시가에 사서 손절 타점 다음 거래일 시가에 판 것으로 계산합니다 (외국인 순매수는 장 마감 뒤에 확정됨). 왕복 비용 " + b.cost_pct + " % 를 뺐고 (단순 보유도 같음), 호가 차이 · 배당은 넣지 않았습니다. 과거 결과이며 앞으로의 수익을 뜻하지 않습니다.",
+      "Buy at the next open after an entry signal, sell at the next open after an exit signal (foreign flow is final only after the close). Round-trip cost " + b.cost_pct + " % deducted (also from buy & hold); no slippage or dividends. Past results do not indicate future returns.")+'</div>';
   } else {
     h = '<div class="tblbox"><table><tr><th class="l">'+L("일자","Date")+'</th><th>'+L("주가","Close")+'</th><th>'+L("거래량","Volume")+'</th><th>'+L("거래대금 (억)","Turnover (100M)")+'</th><th>'+L("개인","Retail")+'</th><th>'+L("외국인","Foreign")+'</th><th>'+L("기관계","Inst.")+'</th><th>'+L("개인매수평단","Retail avg")+'</th><th>'+L("외인매수평단","Foreign avg")+'</th><th>'+L("기관매수평단","Inst. avg")+'</th><th>'+L("외인 누적 (억)","Foreign cum. (100M)")+'</th><th>MFI</th></tr>';
     for (var i = S.date.length - 1; i >= 0; i--){
@@ -1411,11 +1414,12 @@ function drawOpts(el){
     + f("flow_days","자금 흐름 누적 일수","Flow days", r.flow_days)
     + f("mfi_days","MFI 기간","MFI days", r.mfi_days)
     + f("min_score","백테스트 확인 조건 수","Min confirmations", r.min_score)
+    + f("cost_pct","백테스트 왕복 비용 (%)","Round-trip cost (%)", r.cost_pct)
     + '<button id="o_apply">'+L("적용","Apply")+'</button></div>'
-    + '<div class="note" style="margin-top:8px">'+L("계산 시작일부터 순매수를 쌓아 평단을 만듭니다 - 시작일을 바꾸면 평단이 달라집니다. 평단 멈춤 일수: 외인평단이 이 일수 이상 오르지 않다가 다시 오르면 매수 타점. 손절 여유: 종가가 평단보다 이 % 넘게 아래일 때 손절 타점. 백테스트 확인 조건 수: 확인 조건(거래량 · 외인 자금 유입 · MFI · OBV)이 이 개수 이상인 매수 타점만 백테스트에 씁니다.",
-      "Average cost accumulates net buying from the start date - changing it changes the average. Flat days: an entry fires when the foreign avg cost rises again after staying flat this long. Exit margin: exit when the close is this % below the avg. Min confirmations: only entries with at least this many confirmations are used in the backtest.")+'</div></div>';
+    + '<div class="note" style="margin-top:8px">'+L("계산 시작일부터 순매수를 쌓아 평단을 만듭니다 - 시작일을 바꾸면 평단이 달라집니다. 평단 멈춤 일수: 외인평단이 이 일수 이상 오르지 않다가 다시 오르면 매수 타점. 손절 여유: 종가가 평단보다 이 % 넘게 아래일 때 손절 타점. 백테스트 확인 조건 수: 확인 조건 (모두 7 가지) 이 이 개수 이상인 매수 타점만 백테스트에 씁니다. 왕복 비용: 사고팔 때 드는 세금 · 수수료 합 (기본 0.25 % 는 가정값 - 쓰는 증권사에 맞게).",
+      "Average cost accumulates net buying from the start date - changing it changes the average. Flat days: an entry fires when the foreign avg cost rises again after staying flat this long. Exit margin: exit when the close is this % below the avg. Min confirmations: only entries with at least this many confirmations (out of 7) are used in the backtest. Round-trip cost: tax + fees per trade (default 0.25 % is an assumption).")+'</div></div>';
   $("o_apply").onclick = async function(){
-    var rule = {}; ["flat_days","exit_pct","vol_window","vol_mult","flow_days","mfi_days","min_score"].forEach(function(k){ rule[k] = parseFloat($("o_"+k).value); });
+    var rule = {}; ["flat_days","exit_pct","vol_window","vol_mult","flow_days","mfi_days","min_score","cost_pct"].forEach(function(k){ rule[k] = parseFloat($("o_"+k).value); });
     var r2 = await call("set_options", $("o_start").value, rule); INFO.settings = r2.settings; await loadAll(false);
   };
 }

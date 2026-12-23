@@ -4,7 +4,7 @@
  *  - 칸 높이: 칸 사이 경계를 끌면 위 · 아래 칸 높이, 맨 아래 날짜 띠를 끌면 전체 높이 (마우스 · 손가락), 두 번 누르면 기본. 차트마다 기억 (sfm_ph_<id>)
  *  - 칸마다 왼쪽 위 범례 (색 점 + 이름, 누르면 보이기 · 숨기기), 오른쪽 위 ☰ (보조지표 고르기) · × (칸 닫기)
  *  - 보조지표: 이동평균 5 · 10 · 20 · 60 · 120, 볼린저 밴드, 매물대 (10 구간, 비중 % [거래량]), 거래량 (+ 이평 5 · 10 · 20),
- *              RSI (14) + Signal (9), MACD, 스토캐스틱, OBV, MFI
+ *              RSI (14) + Signal (9), MACD, 스토캐스틱, OBV, MFI, ADX (14) + DI, ATR (14, 종가 대비 %), CMF (20)
  *  - 현재가 꼬리표 (가격 + 등락 %), 보이는 구간 최고 · 최저 (현재가 대비 % · 날짜), 보이는 봉 개수
  *  - 덧그리기 자리 (opt.overlay) 와 좌표 변환 (geo.X · I · Y · V) - 그리기 도구 · 내 평단선이 씀
  * 화면 쪽 공용 함수 L() · css() · N() 를 쓴다.
@@ -36,7 +36,23 @@ function obv(c, v){ var o = [0]; for (var i = 1; i < c.length; i++) o.push(o[i-1
 function mfi(h, l, c, v, n){ var o = new Array(c.length).fill(null), tp = c.map(function(_, i){ return (h[i] + l[i] + c[i]) / 3; });
   for (var i = n; i < c.length; i++){ var p = 0, q = 0; for (var j = i - n + 1; j <= i; j++){ var f = tp[j] * v[j]; if (tp[j] > tp[j-1]) p += f; else if (tp[j] < tp[j-1]) q += f; }
     o[i] = q === 0 ? 100 : 100 - 100 / (1 + p / q); } return o; }
-window.SFM_IND = {sma:sma, ema:ema, boll:boll, rsi:rsi, macd:macd, stoch:stoch, obv:obv, mfi:mfi};
+function trueRange(h, l, c, i){ return Math.max(h[i] - l[i], Math.abs(h[i] - c[i-1]), Math.abs(l[i] - c[i-1])); }
+// ATR · ADX: 와일더 (Wilder) 평활 - TA-Lib 과 같은 값 (시험 tests\test_ind_v0914.py)
+function atr(h, l, c, n){ var o = new Array(c.length).fill(null), s = 0;
+  for (var i = 1; i < c.length; i++){ var t = trueRange(h, l, c, i);
+    if (i <= n){ s += t; if (i === n) o[i] = s / n; } else o[i] = (o[i-1] * (n - 1) + t) / n; } return o; }
+function adx(h, l, c, n){ var N0 = c.length, A = new Array(N0).fill(null), P = A.slice(), M = A.slice(), t = 0, p = 0, m = 0, s = 0, k = 0;
+  for (var i = 1; i < N0; i++){ var u = h[i] - h[i-1], d = l[i-1] - l[i], pd = u > 0 && u > d ? u : 0, md = d > 0 && d > u ? d : 0, tr = trueRange(h, l, c, i);
+    if (i < n){ t += tr; p += pd; m += md; continue; }
+    t += tr - t / n; p += pd - p / n; m += md - m / n;
+    P[i] = t > 0 ? 100 * p / t : 0; M[i] = t > 0 ? 100 * m / t : 0;
+    var dx = P[i] + M[i] > 0 ? 100 * Math.abs(P[i] - M[i]) / (P[i] + M[i]) : 0; k++;
+    if (k <= n){ s += dx; if (k === n) A[i] = s / n; } else A[i] = (A[i-1] * (n - 1) + dx) / n; }
+  return {a:A, p:P, m:M}; }
+function cmf(h, l, c, v, n){ var o = new Array(c.length).fill(null), a = 0, b = 0, f = [];
+  for (var i = 0; i < c.length; i++){ f.push(h[i] > l[i] ? ((c[i] - l[i]) - (h[i] - c[i])) / (h[i] - l[i]) * v[i] : 0); a += f[i]; b += v[i];
+    if (i >= n){ a -= f[i-n]; b -= v[i-n]; } if (i >= n - 1 && b) o[i] = a / b; } return o; }
+window.SFM_IND = {sma:sma, ema:ema, boll:boll, rsi:rsi, macd:macd, stoch:stoch, obv:obv, mfi:mfi, atr:atr, adx:adx, cmf:cmf};
 
 // ------------------------------------------------------------ 지표 목록 (화면 차림표)
 // 이동평균 색은 평단 선 (외인 빨강 · 기관 파랑 · 개인 초록) 과 겹치지 않게
@@ -46,7 +62,8 @@ var ITEMS = [
   ["ma5","이동평균 5","MA 5"],["ma10","이동평균 10","MA 10"],["ma20","이동평균 20","MA 20"],["ma60","이동평균 60","MA 60"],["ma120","이동평균 120","MA 120"],
   ["bb","볼린저 밴드 (20, 2σ)","Bollinger (20, 2σ)"],["vp","매물대 (10 구간)","Volume profile (10 bins)"],
   ["vol","거래량 (이평 5 · 10 · 20)","Volume (MA 5 · 10 · 20)"],["rsi","RSI (14) + Signal (9)","RSI (14) + Signal (9)"],["macd","MACD (12, 26, 9)","MACD (12, 26, 9)"],
-  ["stoch","스토캐스틱 (14, 3, 3)","Stochastic (14, 3, 3)"],["obv","OBV","OBV"],["mfi","MFI (14)","MFI (14)"]];
+  ["stoch","스토캐스틱 (14, 3, 3)","Stochastic (14, 3, 3)"],["obv","OBV","OBV"],["mfi","MFI (14)","MFI (14)"],
+  ["adx","ADX (14) + DI 추세 강도","ADX (14) + DI"],["atr","ATR (14) 변동 폭 %","ATR (14), % of close"],["cmf","CMF (20) 자금 유입","CMF (20)"]];
 var UPC = "#e5484d", DNC = "#3b82f6", VPC = {n:["rgba(132,160,40,.20)","#8f9f2c"], cur:["rgba(229,72,77,.20)","#e5484d"], poc:["rgba(59,130,246,.22)","#3b82f6"]};
 var MINH = {main:120, sub:40};   // 칸 최소 높이 (px)
 
@@ -345,6 +362,9 @@ SChart.prototype.calc = function(){
   if (this.ind.stoch) I.stoch = stoch(D.h, D.l, c, 14, 3, 3);
   if (this.ind.obv) I.obv = obv(c, D.v);
   if (this.ind.mfi) I.mfi = D.mfi || mfi(D.h, D.l, c, D.v, 14);
+  if (this.ind.adx) I.adx = adx(D.h, D.l, c, 14);
+  if (this.ind.atr) I.atr = atr(D.h, D.l, c, 14).map(function(x, i){ return x == null || !c[i] ? null : x / c[i] * 100; });
+  if (this.ind.cmf) I.cmf = cmf(D.h, D.l, c, D.v, 20);
   this.I = I;
 };
 SChart.prototype.setView = function(a, b){ if (!this.D) return; var n = this.D.n;
@@ -361,7 +381,7 @@ SChart.prototype.layout = function(fs){
   if (D && this.ind.vol) PG.push({k:"vol", key:"vol", h0:Math.round(.8 * subH)});
   if (D && D.panes) D.panes.forEach(function(p, j){ var key = p.key || ("p" + j); if (me.ind["pane_" + key] === false) return;
     PG.push({k:"pane", p:p, key:"pane_" + key, h0:Math.round((p.h || 1) * subH)}); });
-  ["rsi","macd","stoch","obv","mfi"].forEach(function(k){ if (D && me.ind[k]) PG.push({k:k, key:k, h0:Math.round(.85 * subH)}); });
+  ["rsi","macd","stoch","obv","mfi","adx","atr","cmf"].forEach(function(k){ if (D && me.ind[k]) PG.push({k:k, key:k, h0:Math.round(.85 * subH)}); });
   PG.forEach(function(p){ var v = me.ph[p.key]; p.h = v > 0 ? v : p.h0; });
   return PG;
 };
@@ -591,6 +611,10 @@ SChart.prototype.sub = function(g, sp, pn, geo, F, C){
   else if (sp.k === "stoch"){ title = L("스토캐스틱","Stochastic"); rng = [0, 100]; refs = [20, 80];
     series = [{arr:I.stoch.k, color:"#22c55e", w:1.5, name:"%K", vk:"stoch_k"}, {arr:I.stoch.d, color:"#f43f5e", w:1.2, dash:[4,3], name:"%D", vk:"stoch_d"}]; }
   else if (sp.k === "obv"){ title = "OBV"; fmt = kfmt; series = [{arr:I.obv, color:"#38bdf8", w:1.5}]; }
+  else if (sp.k === "adx"){ title = "ADX"; refs = [20]; zero = true;
+    series = [{arr:I.adx.a, color:"#facc15", w:1.6, name:"14", vk:"adx_l"}, {arr:I.adx.p, color:UPC, w:1.1, name:"+DI", vk:"adx_p"}, {arr:I.adx.m, color:DNC, w:1.1, name:"-DI", vk:"adx_m"}]; }
+  else if (sp.k === "atr"){ title = "ATR %"; fmt = function(v){ return v.toFixed(2); }; series = [{arr:I.atr, color:"#2dd4bf", w:1.5, name:"14", vk:"atr_l"}]; }
+  else if (sp.k === "cmf"){ title = "CMF"; zero = true; fmt = function(v){ return v.toFixed(2); }; series = [{arr:I.cmf, color:"#a3e635", w:1.5, name:"20", vk:"cmf_l"}]; }
   else if (sp.k === "macd"){ title = "MACD"; zero = true; bars = this.vis("macd_h") ? I.macd.h : null; fmt = function(v){ return Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2); };
     series = [{arr:I.macd.m, color:"#38bdf8", w:1.5, name:"12·26", vk:"macd_m"}, {arr:I.macd.s, color:"#f59e0b", w:1.2, name:L("신호 9","Signal 9"), vk:"macd_s"}]; }
   var ents = series.filter(function(s){ return s.name; }).map(function(s){ return {vk:s.vk, color:s.color, name:s.name}; });
@@ -784,6 +808,9 @@ SChart.prototype.showTip = function(i, p){
   if (I.macd) ex.push("MACD <b>" + (I.macd.m[i] == null ? "-" : I.macd.m[i].toFixed(2)) + "</b>");
   if (I.stoch) ex.push("%K <b>" + f1(I.stoch.k[i]) + "</b>");
   if (I.mfi && !this.D.mfi) ex.push("MFI <b>" + f1(I.mfi[i]) + "</b>");
+  if (I.adx) ex.push("ADX <b>" + f1(I.adx.a[i]) + "</b> (+DI " + f1(I.adx.p[i]) + " / -DI " + f1(I.adx.m[i]) + ")");
+  if (I.atr) ex.push("ATR <b>" + (I.atr[i] == null ? "-" : I.atr[i].toFixed(2) + "%") + "</b>");
+  if (I.cmf) ex.push("CMF <b>" + (I.cmf[i] == null ? "-" : I.cmf[i].toFixed(2)) + "</b>");
   if (ex.length) h += "<br>" + ex.join(" · ");
   var t = this.tip; t.innerHTML = h; t.style.display = "block";
   var tx = p.x + 16; if (tx + t.offsetWidth > this.geo.W - 6) tx = p.x - t.offsetWidth - 16; t.style.left = Math.max(4, tx) + "px"; t.style.top = "12px";

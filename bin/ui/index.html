@@ -917,6 +917,32 @@ function asOfHTML(kind){
     else h += '<span>' + L("지금 보유 없음","No open position") + (lt ? " · " + L("마지막 매도 ","last exit ") + D(lt.out) : "") + (st.close ? " · " + D(last) + L(" 종가 "," close ") + N(st.close) + L(" · 외인평단 "," · foreign avg ") + N(st.f_avg) + ' <span class="' + (st.gap >= 0 ? "up" : "dn") + '">' + P(st.gap) + '</span>' : "") + '</span>';
   }
   return h + '</div>'; }
+// (v0.9.14) [타점 목록] 위 현재 상태 줄 - 타점 규칙 (sfm_core.analyze) 과 같은 조건으로 지금 구간 · 며칠째 · 다음 타점 조건을 구한다 (시험 tests\test_now_line.py)
+function nowCond(S, R){
+  var n = S.date.length, i = n - 1, ex = +R.exit_pct || 0, k = 1 - ex / 100, a = S.f_avg[i];
+  var o = {zone:"none", days:0, avg:a, floor:null, restart:S.f_q[i] <= 0 && ex >= 0, flatLeft:0, pending:!!S.has_flow && S.has_flow[i] === false};
+  if (a == null) return o;
+  var below = function(j){ return S.f_avg[j] != null && S.close[j] < S.f_avg[j] * k; }, b = below(i), j = i, flat = 0;
+  o.zone = b ? "below" : "above"; o.floor = a * k;
+  while (j >= 0 && S.f_avg[j] != null && below(j) === b){ o.days++; j--; }
+  for (j = i; j >= 0; j--){ if (j > 0 && S.frgn[j] > 0 && S.f_q[j-1] > 0 && S.close[j] > S.f_avg[j-1]) break; flat++; }   // 평단이 오르지 않은 일수
+  o.flatLeft = Math.max(0, R.flat_days - flat);
+  return o; }
+function nowHTML(){
+  if (!CUR.series.date.length) return "";
+  var o = nowCond(CUR.series, CUR.rule), buy = [], sell = "", z, F = N(o.floor);
+  if (o.restart) buy.push(L("외인 순매수 전환","foreign net buying resumes"));
+  if (o.zone === "below") buy.push(L("종가 " + F + " 이상","close at or above " + F));
+  else if (o.zone === "above"){
+    if (!o.restart) buy.push(o.flatLeft ? L("평단이 " + o.flatLeft + " 일 더 멈춘 뒤 다시 상승","avg flat " + o.flatLeft + " more day(s), then rising") : L("외인 순매수로 평단 다시 상승","foreign net buying lifts the avg again"));
+    sell = L("종가 " + F + " 아래","close below " + F); }
+  z = o.zone === "below" ? '<b class="sell">' + L("손절 구간 " + o.days + " 거래일째","Exit zone, day " + o.days) + '</b>'
+    : o.zone === "above" ? '<b class="buy">' + L("외인평단 위 " + o.days + " 거래일째","Above foreign avg, day " + o.days) + '</b>' : '<b>' + L("외인평단 없음","No foreign avg yet") + '</b>';
+  return '<div class="card asof" id="nowline"><span>' + L("현재 ","Now ") + z + '</span>'
+    + (buy.length ? '<span>' + L("다음 ▲ 매수 조건: ","Next ▲ BUY if: ") + '<b>' + buy.join(L(" 또는 "," or ")) + '</b></span>' : "")
+    + (sell ? '<span>' + L("다음 ▼ 손절 조건: ","Next ▼ EXIT if: ") + '<b>' + sell + '</b></span>' : "")
+    + (o.pending ? '<span class="note">' + L("마지막 날 외인 순매수 자료가 아직 없어 바뀔 수 있음","latest foreign flow not in yet - may change") + '</span>' : "")
+    + (+CUR.rule.exit_pct ? '<span class="note">' + L("평단이 움직이면 기준 가격도 바뀜","price level moves with the avg") + '</span>' : "") + '</div>'; }
 function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }   // ' 도 바꿈 (2026-12-13 검토 P15)
 function $(id){ return document.getElementById(id); }
 
@@ -1351,7 +1377,7 @@ function drawTab(){
   if (!CUR){ el.innerHTML = ""; return; }
   var S = CUR.series, h = "";
   if (TAB === "sig"){
-    h = asOfHTML("sig") + '<div class="tblbox"><table><tr><th class="l">'+L("일자","Date")+'</th><th class="l">'+L("타점","Signal")+'</th><th class="l">'+L("근거","Reason")+'</th><th>'+L("종가","Close")+'</th><th>'+L("외인평단","Foreign avg")+'</th><th>'+L("괴리","Gap")+'</th><th>'+L("거래량 배율","Vol ratio")+'</th><th>'+L("외인 순매수 (억)","Foreign net (100M)")+'</th><th>MFI</th><th class="l">'+L("확인 조건","Confirmations")+'</th></tr>';
+    h = asOfHTML("sig") + nowHTML() + '<div class="tblbox"><table><tr><th class="l">'+L("일자","Date")+'</th><th class="l">'+L("타점","Signal")+'</th><th class="l">'+L("근거","Reason")+'</th><th>'+L("종가","Close")+'</th><th>'+L("외인평단","Foreign avg")+'</th><th>'+L("괴리","Gap")+'</th><th>'+L("거래량 배율","Vol ratio")+'</th><th>'+L("외인 순매수 (억)","Foreign net (100M)")+'</th><th>MFI</th><th class="l">'+L("확인 조건","Confirmations")+'</th></tr>';
     CUR.signals.slice().reverse().forEach(function(s){ var b = s.type === "BUY";
       h += '<tr><td class="l">'+D(s.date)+'</td><td class="l '+(b?"buy":"sell")+'">'+(b?"▲ "+L("매수","BUY"):"▼ "+L("손절","EXIT"))+'</td><td class="l">'+esc(tr(s.why))+'</td><td>'+N(s.close)+'</td><td>'+N(s.avg)+'</td><td class="'+(s.gap>=0?"up":"dn")+'">'+P(s.gap)+'</td><td>'+(s.vratio==null?"-":s.vratio.toFixed(2))+'</td><td class="'+(s.flow>=0?"up":"dn")+'">'+EOK(s.flow)+'</td><td>'+(s.mfi==null?"-":s.mfi)+'</td><td class="l">'+(s.checks.length?s.checks.map(tr).map(esc).join(" · ")+" ("+s.score+")":"-")+'</td></tr>'; });
     h += '</table></div><div class="note">'+L("매수 타점: 외인평단이 멈췄다가 다시 오르는 날 · 외국인 순매수가 다시 시작된 날 · 종가가 외인평단을 위로 넘은 날. 손절 타점: 종가가 외인평단 아래로 내려간 첫날. 확인 조건은 거래량 배율 · 외인 자금 유입 · MFI · OBV 네 가지입니다.",

@@ -59,6 +59,28 @@ class MainActivity : TauriActivity() {
       return false
     }
 
+    /** 표 CSV 를 다운로드 폴더 (Download/StockFlowMonitor) 에 저장, 저장한 위치 글 (못 하면 "") - 안드로이드 10 이상 (권한 필요 없음). 파이썬판 MainActivity.java 와 같음 */
+    @JavascriptInterface
+    fun saveCsv(name: String, text: String): String {
+      if (Build.VERSION.SDK_INT < 29) return ""
+      val fn = name.replace(Regex("[\\\\/:*?\"<>|\\s]+"), "_") + ".csv"
+      val dir = "Download/StockFlowMonitor"
+      val v = android.content.ContentValues().apply {
+        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fn)
+        put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/csv")
+        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, dir)
+      }
+      var u: android.net.Uri? = null
+      return try {
+        u = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: return ""
+        contentResolver.openOutputStream(u)!!.use { it.write(("\uFEFF" + text).toByteArray(Charsets.UTF_8)) }
+        "$dir/$fn"
+      } catch (_: Exception) {
+        try { u?.let { contentResolver.delete(it, null, null) } } catch (_: Exception) { }
+        ""
+      }
+    }
+
     /** 뉴스 원문 등 앱 밖 주소 (http · https) 를 휴대폰 브라우저로 엶 (2026-12-12 검토 R2: 앱 WebView 가 네이버 페이지로 바뀌던 것).
      *  화면 (index.html) 이 바깥 링크를 누를 때 부른다. 파이썬판은 MainActivity.java 의 shouldOverrideUrlLoading 이 같은 일을 함 */
     @JavascriptInterface

@@ -9,7 +9,7 @@
 | 휴대폰 - Rust 판 | [StockFlowMonitorRS_latest.apk](https://github.com/jwahn1977-gif/StockFlowMonitor_Rust/raw/main/release/StockFlowMonitorRS_latest.apk) | 같음 (Python 판과 따로 깔림) |
 | PC (Windows) - Rust 판 | [StockFlowMonitorRS_PC_latest.zip](https://github.com/jwahn1977-gif/StockFlowMonitor_Rust/raw/main/release/StockFlowMonitorRS_PC_latest.zip) | 아무 폴더에 압축 풀기 → `StockFlowMonitorRS\StockFlowMonitorRS.exe` 더블클릭 (설치 없음, WebView2 필요 - Windows 10 · 11 은 보통 있음) |
 
-- 지금 올라간 판: **v0.9.12** (2026-12-13). 앱 머리글에서 판 번호를 볼 수 있습니다.
+- 지금 올라간 판: 휴대폰 **v0.9.15** (2026-12-24) · PC **v0.9.13** (2026-12-14). 앱 머리글에서 판 번호를 볼 수 있습니다.
 - 서명 키가 늘 같아 휴대폰은 지우지 않고 덮어 설치됩니다 (관심 종목 · 설정 유지).
 - PC 판은 새 zip 을 같은 폴더에 덮어 풀면 됩니다. 쓰면서 생긴 자료 (`data` · `config`) 는 zip 에 없어 지워지지 않습니다.
 - 투자 권유가 아닙니다. 앱은 계산 · 기록 · 증권사 앱 열기까지만 하고 주문은 내지 않습니다.

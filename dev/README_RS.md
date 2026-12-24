@@ -155,3 +155,6 @@ release\StockFlowMonitorRS\sfm_cli.exe analyze 005930 false
 - (2026-12-12 15:43) 위 고침으로 0.9.11-RS APK 만듦 (versionCode 9011). PC exe 는 다음 배포 때.
 - (2026-12-13) 검토 낮음 고침: R3 · R4 · R6 · R7 · R9 · R10 · R11 · R12 · R13 · R14 · R15 (CSP 켬 - style 은 줄 속 style 때문에 unsafe-inline, dangerousDisableAssetCspModification style-src) + 파이썬판과 같은 P9 · P10 · P11 · P14. 설정 저장 들여쓰기 1 칸 (파이썬판과 같은 바이트). calls.rs VERSION 은 판 번호 올릴 때 같이 바꿀 것.
 - (2026-12-13) 호가창 3 칸 배치 화면 (Python 판 index.html 복사) + `quote_more` (news.rs · calls.rs) — Python 판과 같은 결과 (compare_full 223 / 223).
+
+## 0.9.15-RS (2026-12-24)
+조건검색 · 타점 알림 · 목표가/리포트 · 일정 · 전략 비교 · CSV. 새 파일 `src/screen.rs` (Python `bin/sfm_screen.py` 와 결과 같음), 화면 `bin/ui/screen.js`, Android `MainActivity.kt` 의 `saveCsv`. 자세히 Python 판 `dev/NEXT_RELEASE.md` 0.9.15. PC exe 는 0.9.13 그대로 (다음 배포 때).

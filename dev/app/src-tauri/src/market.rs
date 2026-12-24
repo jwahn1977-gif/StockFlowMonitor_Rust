@@ -8,18 +8,18 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
-const BASE: &str = "https://m.stock.naver.com/api";
+pub(crate) const BASE: &str = "https://m.stock.naver.com/api";
 const PC_API: &str = "https://stock.naver.com/api";
-const MARKETS: [&str; 2] = ["KOSPI", "KOSDAQ"];
+pub(crate) const MARKETS: [&str; 2] = ["KOSPI", "KOSDAQ"];
 const RANK: [(&str, &str); 5] =
     [("up", "상승률"), ("down", "하락률"), ("quantTop", "거래량"), ("priceTop", "거래대금"), ("marketValue", "시가총액")];
 
-fn get(url: &str, ttl: u64) -> Result<Value, String> {
+pub(crate) fn get(url: &str, ttl: u64) -> Result<Value, String> {
     net::get_json_cached(url, ttl, 10)
 }
 
 /// '+3,409' · '-9,306' · '45.98%' · 182400 → 숫자, 빈 값 · '-' → None
-fn n(v: &Value) -> Option<f64> {
+pub(crate) fn n(v: &Value) -> Option<f64> {
     if v.is_null() {
         return None;
     }
@@ -35,7 +35,7 @@ fn z(v: &Value) -> f64 {
     n(v).unwrap_or(0.0)
 }
 
-fn date(v: &Value) -> String {
+pub(crate) fn date(v: &Value) -> String {
     let s = str_or(v);
     let d: String = s.chars().filter(|c| c.is_ascii_digit()).take(8).collect();
     if d.len() == 8 {
@@ -162,7 +162,7 @@ pub fn market_trend(days: i64) -> Result<Value, String> {
 }
 
 // ------------------------------------------------------------ 순위 · 테마
-fn stock(x: &Value) -> Value {
+pub(crate) fn stock(x: &Value) -> Value {
     json!({"code": getd(x, "itemCode", json!("")), "name": getd(x, "stockName", json!("")),
         "etf": getd(x, "stockEndType", json!("stock")) != json!("stock"),
         "price": fopt(n(&or(&get_v(x, "closePriceRaw"), get_v(x, "closePrice")))),

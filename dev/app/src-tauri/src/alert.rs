@@ -3,6 +3,8 @@
 //! 규칙 (config/alerts.json 의 rules):
 //!   kind  price_ge 가격 이상 · price_le 가격 이하 · chg_ge 등락률 이상 (%) · chg_le 등락률 이하 (%)
 //!         vol_ge 거래량 배율 이상 (당일 누적 ÷ 20 일 평균) · favg_up 외인평단 위로 돌파 · favg_dn 외인평단 아래로 이탈
+//!         sig_buy 새 매수 타점 · sig_sell 새 손절 타점 (0.9.15): strat = favg · ichi · boll · ma, code = ALL 이면 관심 종목 전체.
+//!         하루 자료가 확정된 뒤 (평일 08:00 ~ 22:00, 30 분마다) 확인하고, 종목마다 같은 날 타점은 한 번만 알린다 (seen)
 //!   order 예약 매매일 때 {side: buy|sell, qty, price} - 조건이 맞으면 '주문할 때' 라고 알리기만 한다 (실제 주문은 하지 않음)
 //!   repeat once (한 번 알리고 끔) · daily (하루 한 번)
 //! 감시: 장중 (평일 09:00 ~ 15:30, 한국 시각) 30 초마다 네이버 금융 실시간 시세로 확인. 알린 것은 events 에 남는다.
@@ -10,6 +12,7 @@
 use crate::engine;
 use crate::net;
 use crate::py::*;
+use crate::screen;
 use chrono::{Datelike, Timelike};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -17,7 +20,7 @@ use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex, OnceLock};
 
 const RT: &str = "https://polling.finance.naver.com/api/realtime/domestic/stock/";
-pub const KINDS: [(&str, &str); 7] = [
+pub const KINDS: [(&str, &str); 9] = [
     ("price_ge", "가격 이상"),
     ("price_le", "가격 이하"),
     ("chg_ge", "등락률 이상 (%)"),
@@ -25,7 +28,15 @@ pub const KINDS: [(&str, &str); 7] = [
     ("vol_ge", "거래량 배율 이상 (20 일 평균 대비)"),
     ("favg_up", "외인평단 위로 돌파"),
     ("favg_dn", "외인평단 아래로 이탈"),
+    ("sig_buy", "새 ▲ 매수 타점 (하루 자료 확정 뒤)"),
+    ("sig_sell", "새 ▼ 손절 타점 (하루 자료 확정 뒤)"),
 ];
+const SIG_EVERY: u64 = 1800; // 타점 확인 간격 (초)
+static SIG_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+
+fn is_sig(k: &str) -> bool {
+    k == "sig_buy" || k == "sig_sell"
+}
 pub const INTERVAL: u64 = 30;
 
 /// 알림 보내기 (제목, 내용) - PC = Windows 알림, 휴대폰 = 앱이 끼운 함수
@@ -33,7 +44,7 @@ pub static NOTIFY: OnceLock<fn(&str, &str) -> bool> = OnceLock::new();
 static LOCK: Mutex<()> = Mutex::new(());
 static STATE: LazyLock<Mutex<Map<String, Value>>> = LazyLock::new(|| {
     let mut m = Map::new();
-    for k in ["last_check", "market", "error", "next"] {
+    for k in ["last_check", "market", "error", "next", "sig_check"] {
         m.insert(k.into(), json!(""));
     }
     Mutex::new(m)
@@ -90,21 +101,22 @@ fn rules(d: &Value) -> Vec<Value> {
 /// 새 규칙 (id 없음) 또는 고침. 반환: 저장된 규칙
 pub fn rule_save(r: &Value) -> Result<Value, String> {
     let code: String = vstr(&getd(r, "code", json!(""))).to_uppercase().chars().filter(|c| c.is_alphanumeric()).take(6).collect();
-    if !engine::is_kr(&code) {
+    let kind = vstr(&get(r, "kind"));
+    if !engine::is_kr(&code) && !(code == "ALL" && is_sig(&kind)) {
         return Err("국내 6 자리 종목 코드만 감시할 수 있습니다 (예: 005930).".into());
     }
-    let kind = vstr(&get(r, "kind"));
     if !r.get("kind").map_or(false, |k| k.is_string()) || kind_name(&kind).is_none() {
         return Err("알림 조건을 골라 주세요.".into());
     }
     let mut val = num(&get(r, "value"));
-    if kind == "favg_up" || kind == "favg_dn" {
+    if kind == "favg_up" || kind == "favg_dn" || is_sig(&kind) {
         val = None; // 외인평단 돌파 · 이탈은 값이 필요 없음
     } else if val.is_none() {
         return Err("조건 값을 숫자로 넣어 주세요.".into());
     }
     let mut order = Value::Null;
-    if truthy(&get(r, "order")) {
+    let strat = if is_sig(&kind) { json!(screen::strat_name(&vstr(&get(r, "strat"))).map_or("favg".to_string(), |_| vstr(&r["strat"]))) } else { Value::Null };
+    if truthy(&get(r, "order")) && !is_sig(&kind) {
         let o = &r["order"];
         let side = get(o, "side");
         let side_ok = side == json!("buy") || side == json!("sell");
@@ -132,7 +144,9 @@ pub fn rule_save(r: &Value) -> Result<Value, String> {
         "enabled": truthy(&getd(r, "enabled", json!(true))), "memo": take_chars(&str_or(&get(r, "memo")), 100),
         "created": created, "fired": fired,
         // 같은 종류면 평단 위 · 아래 기억 유지 (파이썬판과 같음, 2026-12-13 검토 P11)
-        "side": match &old { Some(o) if get(o, "kind") == json!(kind) => get(o, "side"), _ => Value::Null }});
+        "side": match &old { Some(o) if get(o, "kind") == json!(kind) => get(o, "side"), _ => Value::Null },
+        "strat": strat,
+        "seen": match &old { Some(o) if get(o, "kind") == json!(kind) && get(o, "strat") == strat => or_obj(&get(o, "seen")), _ => json!({}) }});
     match old_i {
         Some(i) => rs[i] = new.clone(),
         None => rs.push(new.clone()),
@@ -241,23 +255,75 @@ fn text(r: &Value, q: &Value) -> (String, String) {
     (title, body)
 }
 
-/// 한 번 확인. 반환: 이번에 울린 알림 목록
-pub fn check(force: bool) -> Result<Value, String> {
+/// 타점 규칙 하나 확인 → 이번에 울릴 알림 목록 (r["seen"] 을 고침)
+fn sig_check(r: &mut Value) -> Vec<Value> {
+    let code0 = vstr(&r["code"]);
+    let todo: Vec<(String, String)> = if code0 == "ALL" {
+        engine::load_settings()["stocks"].as_array().cloned().unwrap_or_default().iter()
+            .map(|x| (vstr(&x["code"]), vstr(&x["name"]))).filter(|x| engine::is_kr(&x.0)).collect()
+    } else {
+        vec![(code0.clone(), vstr(&or(&get(r, "name"), json!(code0))))]
+    };
+    let buy = r["kind"] == json!("sig_buy");
+    let want = if buy { "BUY" } else { "SELL" };
+    let strat = vstr(&or(&get(r, "strat"), json!("favg")));
+    let mut seen = or_obj(&get(r, "seen"));
+    let mut out: Vec<Value> = Vec::new();
+    for (code, name) in todo {
+        let Ok(Some(s)) = screen::last_signal(&code, &strat) else { continue }; // 못 받은 종목은 다음 번에 다시
+        if s["type"] != json!(want) || get(&seen, &code) == s["date"] {
+            continue;
+        }
+        seen[code.as_str()] = s["date"].clone();
+        let d = vstr(&s["date"]);
+        let mut body = format!("{}/{} 종가 {} · {}", slice_chars(&d, 4, 6), slice_chars(&d, 6, 8), fmt_comma(as_f(&s["close"]).unwrap_or(0.0), 0), vstr(&s["why"]));
+        if truthy(&get(&s, "score")) {
+            body.push_str(&format!(" · 확인 조건 {} 개", vstr(&s["score"])));
+        }
+        if truthy(&get(r, "memo")) {
+            body.push_str(&format!(" · {}", vstr(&r["memo"])));
+        }
+        out.push(json!({"time": kst_fmt("%Y-%m-%d %H:%M:%S", 0), "id": r["id"], "code": code, "order": false, "body": body,
+            "title": format!("{} 타점: {name} ({})", if buy { "▲ 매수" } else { "▼ 손절" }, screen::strat_name(&strat).unwrap_or(""))}));
+    }
+    r["seen"] = seen;
+    if let Some(e) = out.last() {
+        r["fired"] = e["time"].clone();
+    }
+    out
+}
+
+/// 타점을 확인할 때인가 (평일 08:00 ~ 22:00, 30 분마다)
+fn sig_due() -> bool {
+    let n = kst();
+    n.weekday().num_days_from_monday() < 5 && (8..22).contains(&n.hour())
+        && SIG_AT.lock().unwrap_or_else(|e| e.into_inner()).map_or(true, |t| t.elapsed().as_secs() >= SIG_EVERY)
+}
+
+/// 한 번 확인. part = px (시세 조건) · sig (타점) · all. 반환: 이번에 울린 알림 목록
+pub fn check(force: bool, part: &str) -> Result<Value, String> {
     let (d, mut rs) = {
         let _g = lock();
         let d = load();
-        let rs: Vec<Value> = rules(&d).into_iter().filter(|r| truthy(&get(r, "enabled"))).collect();
+        let rs: Vec<Value> = rules(&d).into_iter()
+            .filter(|r| truthy(&get(r, "enabled")) && (part == "all" || (part == "sig") == is_sig(&vstr(&r["kind"])))).collect();
         (d, rs)
     };
     if rs.is_empty() || (!truthy(&get(&d, "enabled")) && !force) {
         return Ok(json!([]));
     }
-    let codes: Vec<String> = rs.iter().map(|r| vstr(&r["code"])).collect();
+    let codes: Vec<String> = rs.iter().filter(|r| !is_sig(&vstr(&r["kind"]))).map(|r| vstr(&r["code"])).collect();
     let q = quotes(&codes)?;
     let today = kst_fmt("%Y-%m-%d", 0);
     let mut fired: Vec<Value> = Vec::new();
     let mut dly: HashMap<String, (Option<f64>, Option<f64>)> = HashMap::new();
     for r in rs.iter_mut() {
+        if is_sig(&vstr(&r["kind"])) {
+            if !(truthy(&get(r, "fired")) && r["repeat"] == json!("once")) {
+                fired.extend(sig_check(r));
+            }
+            continue;
+        }
         let code = vstr(&r["code"]);
         let Some(x) = q.get(&code) else { continue };
         let Some(price) = x["price"].as_f64() else { continue };
@@ -314,6 +380,9 @@ pub fn check(force: bool) -> Result<Value, String> {
             if let Some(c) = rs.iter().find(|c| c["id"] == r["id"]) {
                 r["fired"] = get(c, "fired");
                 r["side"] = get(c, "side");
+                if is_sig(&vstr(&r["kind"])) {
+                    r["seen"] = or_obj(&get(c, "seen"));
+                }
                 if truthy(&r["fired"]) && r["repeat"] == json!("once") && fired.iter().any(|e| e["id"] == r["id"]) {
                     r["enabled"] = json!(false);
                 }
@@ -366,9 +435,16 @@ pub fn start() {
         .name("sfm_alert".into())
         .spawn(|| loop {
             let n = kst();
+            if sig_due() {
+                *SIG_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now());
+                match std::panic::catch_unwind(|| check(false, "sig")).unwrap_or_else(|_| Err("타점 확인 중 내부 오류 (panic)".to_string())) {
+                    Ok(_) => { st().insert("sig_check".into(), json!(n.format("%m-%d %H:%M").to_string())); }
+                    Err(e) => { st().insert("error".into(), json!(e)); }
+                }
+            }
             let r = if market_open() {
                 // panic 이 나도 감시가 조용히 멈추지 않게 - 오류를 상태에 남기고 다음 주기에 다시 (2026-12-13 검토 R3)
-                std::panic::catch_unwind(|| check(false)).unwrap_or_else(|_| Err("알림 확인 중 내부 오류 (panic) - 다음 주기에 다시 확인".to_string())).map(|_| {
+                std::panic::catch_unwind(|| check(false, "px")).unwrap_or_else(|_| Err("알림 확인 중 내부 오류 (panic) - 다음 주기에 다시 확인".to_string())).map(|_| {
                     let mut s = st();
                     s.insert("last_check".into(), json!(n.format("%H:%M:%S").to_string()));
                     s.insert("market".into(), json!("open"));

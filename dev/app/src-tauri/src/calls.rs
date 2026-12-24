@@ -3,12 +3,12 @@
 //! 뉴스 · 공시 · 호가창 · 브리핑 · AI 해설 · 알림 · 계좌 평단 · 주문 계산). 실제 주문 기능은 없다 (계산 · 기록 · 알림만).
 use crate::engine;
 use crate::py::*;
-use crate::{alert, brief, fin, live, market, news, portfolio, store, us};
+use crate::{alert, brief, fin, live, market, news, portfolio, screen, store, us};
 use serde_json::{json, Map, Value};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-pub const VERSION: &str = "0.9.13-RS";   // 판 번호를 올릴 때 Cargo.toml · tauri.conf.json · package.json · build_apk.bat 과 같이 (2026-12-13 빠뜨린 것 고침)
+pub const VERSION: &str = "0.9.15-RS";   // 판 번호를 올릴 때 Cargo.toml · tauri.conf.json · package.json · build_apk.bat 과 같이 (2026-12-13 빠뜨린 것 고침)
 
 fn arg(args: &[Value], i: usize) -> &Value {
     args.get(i).unwrap_or(&Value::Null)
@@ -409,6 +409,12 @@ pub fn dispatch(name: &str, args: &[Value]) -> Value {
             brief::save_ai(&p, a(1), a(2)).unwrap_or_else(|e| json!({"ok": false, "error": e}))
         }
         "open_path" => open_path(&vstr(a(0))),
+        "csv_save" => csv_save(a(0), a(1)),
+        // 타점 전략 · 조건검색 · 목표가 / 리포트 · 일정 (v0.9.15)
+        "strategies" => wrap_ve(screen::strategies(a(0))),
+        "screen" => wrap_ve(screen::screen(&vstr(&argd(args, 0, json!("KOSPI"))), int_or(a(1), 100))),
+        "stock_info" => wrap_ve(screen::stock_info(a(0))),
+        "calendar" => wrap_ve(screen::calendar()),
         // ---- 장중 감시
         "live_snapshot" => ok(live::snapshot()),
         "live_chart" => wrap(live::chart(&vstr(a(0)), int_or(a(1), 5))),
@@ -470,13 +476,25 @@ pub fn dispatch(name: &str, args: &[Value]) -> Value {
         "alert_del" => wrap_ve(alert::rule_del(a(0))),
         "alert_toggle" => wrap_ve(alert::rule_toggle(a(0), truthy(a(1)))),
         "alert_enable" => wrap_ve(alert::set_enabled(truthy(a(0)))),
-        "alert_check" => wrap_ve(alert::check(true)),
+        "alert_check" => wrap_ve(alert::check(true, "all")),
         "alert_test" => ok(json!(alert::test())),
         _ => json!({"ok": false, "error": format!("AttributeError: 'Api' object has no attribute '{name}'")}),
     }
 }
 
 /// 보고서 파일 · 폴더를 탐색기로 연다 (프로그램 data 폴더 안만)
+/// 표를 CSV 로 data\export 에 저장 (엑셀이 한글을 바로 읽게 BOM · CRLF)
+fn csv_save(name: &Value, text: &Value) -> Value {
+    let nm: String = vstr(&or(name, json!("table"))).chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).take(60).collect();
+    let d = engine::data_dir().join("export");
+    let p = d.join(format!("{}_{}.csv", nm, kst_fmt("%Y%m%d_%H%M%S", 0)));
+    let t = str_or(text).replace("\r\n", "\n").replace('\n', "\r\n");
+    match std::fs::create_dir_all(&d).and_then(|_| std::fs::write(&p, format!("\u{feff}{t}"))) {
+        Ok(_) => json!({"ok": true, "path": path_str(&p)}),
+        Err(e) => json!({"ok": false, "error": format!("OSError: {e}")}),
+    }
+}
+
 fn open_path(path: &str) -> Value {
     // 두 경로를 실제 경로로 바꾼 뒤 비교 - data\..\..\파일 이 검사를 지나가지 않게 (2026-12-13 검토 R4)
     let (Ok(p), Ok(data)) = (std::fs::canonicalize(path), std::fs::canonicalize(engine::data_dir())) else {

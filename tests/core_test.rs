@@ -122,3 +122,23 @@ fn backtest_next_open() {
     let last = c::analyze(&rows[..7], &Value::Null)["backtest"].clone();
     assert_eq!(last["pending"]["type"], "SELL");
 }
+
+/// 0.9.15: 이동평균 교차 · 볼린저 타점 날짜, 보고서 기한 (파이썬 tests/test_screen_v0915.py 와 같은 값)
+#[test]
+fn strategy_days() {
+    use sfm_rs_lib::screen as sc;
+    let rows = |px: &[i64]| -> Vec<Value> {
+        px.iter().enumerate().map(|(i, p)| json!({"date": format!("{}", 20260101 + i), "open": p, "high": p + 2, "low": p - 2, "close": p, "volume": 1000})).collect()
+    };
+    let got = |px: &[i64], k: &str| -> Vec<(i64, String)> {
+        sc::signals(&rows(px), k, &[]).iter().map(|s| (s["i"].as_i64().unwrap(), s["type"].as_str().unwrap().to_string())).collect()
+    };
+    let px = [vec![100; 25], vec![110; 5], vec![80; 10]].concat();
+    assert_eq!(got(&px, "ma"), vec![(25, "BUY".to_string()), (31, "SELL".to_string())]);
+    let mut px: Vec<i64> = (0..30).map(|i| 100 + 2 * (i % 2)).collect();
+    px.extend([120, 121, 90]);
+    let b: Vec<_> = got(&px, "boll").into_iter().filter(|x| x.0 >= 30).collect();
+    assert_eq!(b, vec![(30, "BUY".to_string()), (32, "SELL".to_string())]);
+    let d = sc::report_due(chrono::NaiveDate::from_ymd_opt(2026, 12, 24).unwrap());
+    assert_eq!(d.iter().map(|x| x["date"].as_str().unwrap()).collect::<Vec<_>>(), ["2027-03-31", "2027-05-17", "2027-08-16"]);
+}

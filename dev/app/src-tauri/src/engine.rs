@@ -557,6 +557,7 @@ pub fn analyze(rows: &[Value], rule: &Value) -> Value {
     let mut sigs: Vec<Sig> = Vec::new();
     let mut flat = 0.0_f64; // 외인평단이 오르지 않고 멈춰 있던 일수
     let mut was_below = false; // 전날 종가가 외인평단 아래였는가
+    let mut last_chk: Vec<&str> = Vec::new(); // 마지막 날의 확인 조건 (조건검색, 0.9.15)
     for i in 0..n {
         let a = fa[i];
         let prev = if i > 0 { fa[i - 1] } else { None };
@@ -623,12 +624,13 @@ pub fn analyze(rows: &[Value], rule: &Value) -> Value {
                 "i": i, "date": dates[i], "type": kind, "why": why, "close": ci[i],
                 "avg": pyround_i(a.unwrap()), "gap": fopt(gap.map(|g| pyround(g, 2))),
                 "vratio": vr, "flow": pyround_i(f_flow[i]), "mfi": fopt(mf[i].map(|m| pyround(m, 1))),
-                "checks": chk, "score": chk.len()
+                "checks": &chk, "score": chk.len()
             }));
             sigs.push(Sig { i, date: dates[i].clone(), kind, score: chk.len() });
         }
         flat = if rising { 0.0 } else { flat + 1.0 };
         was_below = below;
+        last_chk = chk;
     }
 
     let (f_avg, i_avg, p_avg) = (rd(&fa, 0), rd(&ia, 0), rd(&pa, 0));
@@ -695,7 +697,7 @@ pub fn analyze(rows: &[Value], rule: &Value) -> Value {
         json!({"date": dates[i], "close": ci[i], "f_avg": fopt(a), "i_avg": fopt(i_avg[i]), "p_avg": fopt(p_avg[i]),
                "gap": fopt(gap.map(|g| pyround(g, 2))), "zone": zone, "text": text,
                "vratio": fopt(vratio_r[i]), "f_flow": fopt(f_flow_r[i]), "mfi": fopt(mfi_r[i]),
-               "frgn": fr[i], "has_flow": has_flow[i], "last_signal": signals.last().cloned().unwrap_or(Value::Null)})
+               "frgn": fr[i], "has_flow": has_flow[i], "checks": last_chk, "last_signal": signals.last().cloned().unwrap_or(Value::Null)})
     };
 
     let bt = backtest(&dates, &oi, &ci, &sigs, min_score, cost_pct);
@@ -776,6 +778,17 @@ fn backtest(dates: &[String], open: &[i64], close: &[i64], signals: &[Sig], min_
         "total": pyround((total - 1.0) * 100.0, 2), "buy_hold": pyround(bh, 2),
         "mdd": pyround(mdd * 100.0, 2), "hold_mdd": pyround(h_mdd * 100.0, 2), "cost_pct": cost_pct, "pending": pending
     })
+}
+
+/// 다른 전략의 타점 목록 (screen::signals) 으로 백테스트 (0.9.15)
+pub fn backtest_of(rows: &[Value], signals: &[Value], cost_pct: f64) -> Value {
+    let gi = |k: &str| rows.iter().map(|r| as_i(&r[k]).unwrap_or(0)).collect::<Vec<i64>>();
+    let dates: Vec<String> = rows.iter().map(|r| vstr(&r["date"])).collect();
+    let sg: Vec<Sig> = signals
+        .iter()
+        .map(|s| Sig { i: as_i(&s["i"]).unwrap_or(0) as usize, date: vstr(&s["date"]), kind: if s["type"] == json!("BUY") { "BUY" } else { "SELL" }, score: 0 })
+        .collect();
+    backtest(&dates, &gi("open"), &gi("close"), &sg, 0, cost_pct)
 }
 
 pub fn run(code: &str, start: Option<&str>, rule: Option<&Value>, cache_sec: u64) -> Result<Value, String> {

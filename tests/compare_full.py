@@ -420,6 +420,18 @@ case("호가창 정보 칸 · 1 분 선 005930", "quote_more", "005930")   # v0.
 case("호가창 정보 칸 · 1 분 선 ETF 069500", "quote_more", "069500")
 case("호가창 정보 칸 · 1 분 선 코스닥 247540", "quote_more", "247540")
 
+# ================================================================ 4b) 타점 전략 · 조건검색 · 목표가 · 일정 (v0.9.15)
+group("전략")
+case("전략 비교 005930", "strategies", "005930")
+case("전략 비교 035420", "strategies", "035420")
+case("전략 비교 - 미국", "strategies", "AAPL.O")
+case("조건검색 KOSPI 40", "screen", "KOSPI", 40)
+case("조건검색 KOSDAQ 20", "screen", "KOSDAQ", 5)
+case("목표가 · 리포트 005930", "stock_info", "005930")
+case("목표가 · 리포트 ETF 069500", "stock_info", "069500")
+case("목표가 - 미국", "stock_info", "AAPL.O")
+case("일정", "calendar")
+
 # ================================================================ 5) 미국 · 시장 지도
 group("미국")
 case("미국 시장 묶음", "us_snapshot")
@@ -550,6 +562,10 @@ case("알림 넣기 2", "alert_save", {"id": "r000000002", "code": "005930", "ki
 case("알림 넣기 3 (예약 매수)", "alert_save", {"id": "r000000003", "code": "035420", "kind": "vol_ge", "value": 0.001,
                                             "order": {"side": "buy", "qty": "10.7", "price": "190,000"}})
 case("알림 넣기 4 (외인평단)", "alert_save", {"id": "r000000004", "code": "000660", "kind": "favg_up", "value": 5})
+for i, st in enumerate(("favg", "ichi", "boll", "ma", "zz")):            # 타점 알림 (v0.9.15)
+    case("타점 알림 매수 %s" % st, "alert_save", {"id": "s00000000%d" % i, "code": "ALL", "name": "관심 종목 전체", "kind": "sig_buy", "strat": st, "repeat": "daily"})
+    case("타점 알림 손절 %s" % st, "alert_save", {"id": "s00000001%d" % i, "code": "005930", "kind": "sig_sell", "strat": st, "memo": "시험"})
+case("시세 알림 - 전체는 안 됨", "alert_save", {"code": "ALL", "kind": "price_ge", "value": 1})
 case("알림 끄기", "alert_toggle", "r000000002", False)
 case("감시 끄기", "alert_enable", False)
 case("지금 확인 1", "alert_check")

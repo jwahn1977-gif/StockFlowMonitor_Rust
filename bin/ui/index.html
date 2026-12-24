@@ -102,6 +102,7 @@ td.l,th.l{text-align:left}
 .opts input{width:calc(74px * var(--fs))}
 .note{color:var(--mut);font-size:.88em;line-height:1.5}
 #msg{color:#e5484d;font-weight:700}
+.ctag{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:4px;font-size:.85em;color:var(--mut)}#scTbl{max-height:none;overflow:auto}#scTbl th.srt,#scTbl tr.row,#strT tr.row{cursor:pointer}#scTbl tr.row:hover td,#strT tr.row:hover td{background:rgba(var(--acc-rgb),.08)}#strT tr.sel td{background:rgba(var(--acc-rgb),.16)}#scrView,#calView{overflow:auto}#scrView>*,#calView>*{flex-shrink:0}#calDisc{max-height:min(420px,50vh);overflow:auto}.csvm{word-break:break-all}
 .kpi{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:6px}
 .asof{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin-bottom:6px;padding:6px 12px;border-left:3px solid var(--acc)}
 .view{display:flex;flex-direction:column;gap:8px;min-height:0}
@@ -406,12 +407,14 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
   <button class="hb vw on" data-v="day" data-en="Daily analysis">일봉 분석</button>
   <button class="hb vw" data-v="quote" data-en="Quote">현재가</button>
   <button class="hb vw" data-v="live" data-en="Intraday monitor">장중 감시</button>
+  <button class="hb vw" data-v="scr" data-en="Screener">조건검색</button>
   <button class="hb vw" data-v="mkt" data-en="Market trend">시장 동향</button>
   <button class="hb vw" data-v="us" data-en="US market">미국 시장</button>
   <button class="hb vw" data-v="map" data-en="Market map">시장 지도</button>
   <button class="hb vw" data-v="sec" data-en="Sectors">업종 분석</button>
   <button class="hb vw" data-v="fin" data-en="Financials">재무</button>
   <button class="hb vw" data-v="news" data-en="News">뉴스</button>
+  <button class="hb vw" data-v="cal" data-en="Calendar">일정</button>
   <button class="hb vw" data-v="alert" data-en="Alerts">알림</button>
   <button class="hb vw" data-v="pf" data-en="My account">내 계좌</button>
   </span>
@@ -590,6 +593,24 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
      <div class="tblbox" id="mkRankTbl"></div></div>
     <div class="note" data-en="Source: Naver Finance (quotes may be delayed). Investor and program amounts are in KRW 100M; intraday values are provisional. Foreign / institutional ranking = net buy shares × that day's close summed over the period, among the 100 largest stocks (estimate). Click a row to open the stock in [Quote]; + adds it to the watchlist. Refreshes every 30 s while the market is open. Reference only - not investment advice.">자료: 네이버 증권 (시세는 늦을 수 있음). 투자자별 · 프로그램 매매 금액 단위는 억 원이며 장중 값은 잠정치입니다. 외국인 · 기관 순매수 순위 = 시가총액 상위 100 종목의 날마다 순매수 수량 × 그날 종가 합 (추정). 종목 줄을 누르면 [현재가] 로 열고, + 는 관심 종목에 넣습니다. 장중에는 30 초마다 새로 받습니다. 투자 판단 참고용이며 투자 권유가 아닙니다.</div>
    </div>
+   <div class="view" id="scrView" style="display:none">
+    <div class="toolbar"><span class="seg" id="scM"><button data-m="KOSPI" class="on" data-en="KOSPI">코스피</button><button data-m="KOSDAQ" data-en="KOSDAQ">코스닥</button></span>
+     <label class="note"><span data-en="Largest">시가총액 상위</span> <select id="scN"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select></label>
+     <button id="scGo" data-en="Search">검색</button><span class="note" id="scNote"></span><span class="sp"></span><span id="scCsv"></span></div>
+    <div class="card"><div class="toolbar" id="scPre"><b data-en="Quick sets">빠른 조건</b><button class="mini" data-p="buy" data-en="New entry signals">새 매수 타점</button><button class="mini" data-p="flow" data-en="Foreign + inst. buying">외인 · 기관 동반 매수</button><button class="mini" data-p="low" data-en="RSI 35 or less">RSI 35 이하</button><button class="mini" data-p="high" data-en="Near period high">기간 최고가 근처</button><button class="mini" data-p="all" data-en="Clear">조건 지우기</button></div>
+     <div class="alform" id="scForm"></div></div>
+    <div class="tblbox" id="scTbl"></div>
+    <div class="note" data-en="Values are as of the last trading day in the daily data; period = from your start date (Rule settings). Click a row to open its chart, a column title to sort. Rule / hold return = foreign-avg rule backtest over the same period. Results are filters over public data, not recommendations.">값은 일별 자료의 마지막 거래일 기준이고, 기간은 [규칙 설정] 의 계산 시작일부터입니다. 줄을 누르면 그 종목 차트, 제목을 누르면 정렬. 규칙 / 보유 수익률 = 외인평단 규칙 백테스트와 같은 기간 단순 보유. 공개 자료를 조건으로 거른 결과이며 매수 추천이 아닙니다.</div>
+   </div>
+   <div class="view" id="calView" style="display:none">
+    <div class="toolbar"><b data-en="Calendar">일정</b><span class="sp"></span><span class="note" id="calMsg"></span><button id="calRefresh" data-en="Refresh">새로 받기</button></div>
+    <div class="ngrid">
+     <div class="card"><b data-en="Watchlist: earnings · IR · meeting · dividend filings">관심 종목 공시 (실적 · IR · 주총 · 배당 · 증자)</b><div id="calDisc" class="nlist"></div></div>
+     <div class="card"><b data-en="Periodic report deadlines (December year-end)">정기보고서 제출 기한 (12 월 결산 법인)</b><div id="calDue" class="nlist"></div></div>
+    </div>
+    <div class="card"><b data-en="IPO subscriptions · listings">공모주 청약 · 상장</b><div class="tblbox" id="calIpo" style="max-height:none"></div><div class="note" id="calWait"></div></div>
+    <div class="note" data-en="Source: Naver Finance. The date next to a filing is when it was published; open it to see the event date. No public source gives each company's future earnings date, so this page shows filings and legal deadlines (weekends moved to Monday, public holidays not considered).">출처: 네이버 금융. 공시 옆 날짜는 공시가 올라온 때이며, 행사 날짜는 공시를 눌러 본문에서 확인하세요. 회사별 실적 발표 예정일은 공개 자료가 없어 공시와 법정 제출 기한으로 보여 줍니다 (기한은 주말이면 월요일로 옮김, 공휴일은 반영 안 함).</div>
+   </div>
    <div class="view" id="newsView" style="display:none">
     <div class="ngrid">
      <div class="card">
@@ -617,10 +638,11 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
       <div class="alform" id="alForm">
         <label><span data-en="Stock">종목</span> <select id="alCode"></select></label>
         <label><span data-en="When">조건</span> <select id="alKind"></select></label>
+        <label id="alStratL" style="display:none"><span data-en="Strategy">전략</span> <select id="alStrat"></select></label>
         <label id="alValL"><span data-en="Value">값</span> <input type="number" id="alVal" step="any"> <span id="alUnit" class="note"></span></label>
         <label><span data-en="Repeat">반복</span> <select id="alRep"><option value="once" data-en="Once (then off)">한 번 (울리면 꺼짐)</option><option value="daily" data-en="Once a day">하루 한 번</option></select></label>
         <label><span data-en="Memo">메모</span> <input id="alMemo" maxlength="100" style="width:calc(160px * var(--fs))"></label>
-        <label><input type="checkbox" id="alOrd"> <span data-en="Conditional order (alert only)">예약 매매 (알림만)</span></label>
+        <label id="alOrdL"><input type="checkbox" id="alOrd"> <span data-en="Conditional order (alert only)">예약 매매 (알림만)</span></label>
         <span class="ord"><select id="alSide"><option value="buy" data-en="Buy">매수</option><option value="sell" data-en="Sell">매도</option></select>
           <label><span data-en="Qty">수량</span> <input type="number" id="alQty" min="1" step="1" class="n"></label>
           <label><span data-en="Limit price">희망가</span> <input type="number" id="alPx" step="any" class="n" placeholder="(선택)"></label></span>
@@ -629,13 +651,14 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
     </div>
     <div class="card"><b data-en="Conditions">조건 목록</b><div class="tblbox" id="alT" style="max-height:none"></div></div>
     <div class="card"><b data-en="Recent alerts">최근 알림</b><div id="alEv" class="nlist"></div></div>
-    <div class="note" data-en="Alerts and conditional orders only tell you when the condition is met - this program never places orders. Place orders yourself in your broker's app. Quotes: Naver Finance public quotes (may be delayed), checked every 30 s during market hours (weekdays 09:00-15:30 KST) while the program is running. Not investment advice.">알림 · 예약 매매는 조건이 맞았다고 알려 줄 뿐 주문을 내지 않습니다. 주문은 증권사 앱에서 직접 하세요. 시세: 네이버 금융 공개 시세 (늦을 수 있음), 프로그램을 켜 둔 동안 장중 (평일 09:00 ~ 15:30) 30 초마다 확인합니다. 투자 권유가 아닙니다.</div>
+    <div class="note" data-en="Alerts and conditional orders only tell you when the condition is met - this program never places orders. Place orders yourself in your broker's app. Quotes: Naver Finance public quotes (may be delayed), checked every 30 s during market hours (weekdays 09:00-15:30 KST) while the program is running. New signals (▲ · ▼) use finished days only and are checked every 30 min on weekdays 08:00-22:00 KST. Not investment advice.">알림 · 예약 매매는 조건이 맞았다고 알려 줄 뿐 주문을 내지 않습니다. 주문은 증권사 앱에서 직접 하세요. 시세: 네이버 금융 공개 시세 (늦을 수 있음), 프로그램을 켜 둔 동안 장중 (평일 09:00 ~ 15:30) 30 초마다 확인합니다. 새 타점 (▲ · ▼) 은 확정된 하루 자료로 평일 08:00 ~ 22:00 에 30 분마다 확인합니다. 투자 권유가 아닙니다.</div>
    </div>
    <div id="alBanner"><button class="mini x" id="alBx">✕</button><b id="alBt"></b><span id="alBb"></span></div>
    <div class="view" id="finView" style="display:none">
     <div class="toolbar"><b id="finTitle"></b>
       <span class="seg" id="finPer"><button data-p="annual" class="on" data-en="Annual">연간</button><button data-p="quarter" data-en="Quarterly">분기</button></span>
       <span class="note" data-en="Pick a Korean stock in the list on the left.">왼쪽 목록에서 국내 종목을 누르면 그 종목으로 바뀝니다.</span><span class="sp"></span><span id="finMsg" class="note"></span></div>
+    <div class="card"><b data-en="Analyst target · opinion · reports">목표가 · 투자의견 · 증권사 리포트</b><div id="finInfoB"></div><div class="note" data-en="Source: Naver Finance. Targets are each broker's opinion. Click a title to open the report page.">출처: 네이버 금융. 목표가는 각 증권사의 의견입니다. 제목을 누르면 리포트 화면이 열립니다.</div></div>
     <div class="card"><b data-en="Financial summary (Naver Finance, 100M KRW)">재무 요약 (네이버 금융, 금액 억 원)</b> <span class="note" data-en="(E) = analyst consensus estimate">(추정) = 증권사 추정치</span>
      <div style="position:relative;height:calc(220px * var(--fs))"><canvas id="finC"></canvas></div>
      <div class="tblbox" id="finT" style="max-height:none"></div>
@@ -702,7 +725,7 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
      </div>
      <div class="note" data-en="Price is filled with the current price (today) or that day's close (past date); fee and tax are computed from the account's broker rates and the securities transaction tax on sells (Korea) / SEC fee on sells (US). Both can be edited. Average cost by the moving-average method; fees and taxes included. Stored only on this PC (config\portfolio.json); not linked to any broker.">가격은 오늘이면 현재가, 지난 날짜면 그날 종가가 자동으로 들어가고, 수수료 · 세금은 계좌의 증권사 수수료율과 매도 때 증권거래세 (국내) · SEC 수수료 (미국) 로 자동 계산됩니다 (둘 다 고칠 수 있음). 평단은 이동평균법 (수수료 · 세금 포함). 기록은 이 PC 의 config\portfolio.json 에만 저장되고 증권사와 연결하지 않습니다.</div>
     </div>
-    <div class="toolbar"><b data-en="Trades">매매 기록</b><span class="sp"></span><span class="note" id="pfPath"></span></div>
+    <div class="toolbar"><b data-en="Trades">매매 기록</b><button class="mini" data-csv="매매기록" data-sel="#pfTr table" data-en="Save CSV">CSV 저장</button><span class="note csvm"></span><span class="sp"></span><span class="note" id="pfPath"></span></div>
     <div class="tblbox" id="pfTr"></div>
    </div>
    <div class="view" id="dayView">
@@ -722,6 +745,7 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
     <div class="tabs">
       <button class="tab on" data-t="sig" data-en="Signals">타점 목록</button>
       <button class="tab" data-t="bt" data-en="Backtest">백테스트</button>
+      <button class="tab" data-t="strat" data-en="Strategies">전략 비교</button>
       <button class="tab" data-t="day" data-en="Daily data">일별 자료</button>
       <button class="tab" data-t="brief" data-en="Daily briefing">일자별 브리핑</button>
       <button class="tab" data-t="opt" data-en="Rule settings">규칙 설정</button>
@@ -810,6 +834,12 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
    · [증권사 앱 열기] (휴대폰 앱): SK증권 · 카카오페이증권 · 하나증권 단추 - 종목 이름 · 코드 · 매수 / 매도 · 수량 · 가격 글을 복사한 뒤 그 증권사 앱을 엽니다 (증권사 앱에서 붙여 넣기). 앱이 없으면 설치 안내가 나옵니다. [⚙] 으로 보일 증권사를 고릅니다. PC 에서는 안내만 나옵니다.<br>머리글 [뉴스]: 왼쪽 = 고른 종목의 [종목 뉴스] · [공시] ([더 보기] 로 다음 쪽), 오른쪽 = 시황 뉴스 ([주요 뉴스] · [속보] · [많이 본 뉴스]). 뉴스 제목을 누르면 원문이 열리고, 공시를 누르면 이 화면 안 창에 본문이 열립니다 (네이버 금융 자료, 키 필요 없음).<br><br>
    <b>16-3. 알림 · 예약 매매</b><br>머리글 [알림]: 관심 종목의 국내 종목을 골라 조건을 만듭니다 — 가격 이상 · 이하, 등락률 이상 · 이하 (%), 거래량 배율 (오늘 거래량 ÷ 20 일 평균), 외인평단 위로 돌파 · 아래로 이탈. [반복] 한 번 = 울리면 꺼짐, 하루 한 번 = 다음 날 다시 감시. [예약 매매 (알림만)] 을 켜고 매수 / 매도 · 수량 · 희망가를 넣으면, 조건이 맞을 때 '예약 매수 조건 도달 … 10주 매수' 처럼 알려 줍니다 — <b>주문은 내지 않으니</b> 증권사 앱에서 직접 주문하세요.<br>감시: 프로그램을 켜 둔 동안 장중 (평일 09:00 ~ 15:30) 30 초마다 확인합니다 (창을 최소화해도 됨). 조건이 맞으면 PC 는 Windows 알림 (오른쪽 아래, 알림 센터에 남음) + 화면 안 알림 띠 · 소리, 휴대폰은 휴대폰 알림을 띄웁니다. 휴대폰은 [휴대폰 백그라운드 감시] 를 켜면 앱을 내려도 감시합니다 (상태 표시줄에 '감시 중' 알림이 남음). [지금 확인] = 장 시간이 아니어도 지금 시세로 한 번 확인, [알림 시험] = 알림 모양 보기.<br><br>
    <b>16-4. 매매동향 · 시장 동향</b><br>[현재가] 의 '투자자별 매매동향': 고른 종목의 최근 5 · 20 · 60 일 개인 · 외국인 · 기관 순매수와 외국인 보유율입니다. [금액] = 날마다 순매수 수량 × 그날 종가 (추정, 억 원), [수량] = 주. 빨강 막대 = 순매수, 파랑 막대 = 순매도. 맨 위에 기간 합계와 외국인 보유율 변화 (%p) 가 보입니다. 그 아래 '거래원' 은 가장 최근 거래일에 이 종목을 많이 판 · 산 증권사 창구 상위 5 곳 (주) 과 외국계 증권사 창구 합 (외국계 추정) 이고, '공매도' 는 한국거래소 (KRX) 자료로 최근 20 · 60 거래일의 공매도 수량 · 금액 · 거래량 대비 비중과 순보유 잔고 (상장주식 대비 %, 2 거래일쯤 늦게 나옴) 입니다.<br>머리글 [시장 동향]: [코스피] · [코스닥] 을 고르면 ① 투자자별 순매수 금액 (억 원) ② 프로그램 매매 (차익 · 비차익 · 합계, 억 원) ③ 등락 종목 수 (상한 · 상승 · 보합 · 하락 · 하한) ④ 최근 5 · 10 · 20 일 일별 투자자별 순매수와 기간 합계가 보입니다. '증시 자금' 칸은 금융투자협회 자료로 최근 20 · 60 일 투자자예탁금 · 신용융자 잔고 (유가증권 · 코스닥) · 위탁매매 미수금 · 반대매매 (억 원, 하루 늦게 나옴) 와 전일 · 기간 증감입니다. 아래 순위 칸: 상승률 · 하락률 · 거래량 · 거래대금 · 시가총액 상위 ([ETF · ETN 포함] 을 켜면 ETF 도 보임), 외국인 순매수 · 기관 순매수 (시가총액 상위 100 종목 가운데 1 · 5 · 20 일 순매수 금액 상위 · 하위, 추정), 테마 (테마를 누르면 그 테마 종목). 종목 줄을 누르면 [현재가] 에서 그 종목을 열고, [+] 는 관심 종목에 넣습니다. 장중에는 30 초마다 새로 받습니다.<br><br>
+   <b>16-5. 조건검색 · 전략 비교 · 일정 · CSV (0.9.15)</b><br>
+   · [조건검색]: 코스피 · 코스닥과 종목 수를 고르고 [검색] → 조건을 바꾸면 바로 다시 걸러집니다. [빠른 조건] 은 자주 쓰는 묶음입니다. 줄을 누르면 그 종목 차트가 열리고, ＋ 는 관심 종목에 넣습니다.<br>
+   · [일봉 분석] 의 [전략 비교] 탭: 외인평단 · 일목균형표 · 볼린저 밴드 돌파 · 이동평균 교차를 같은 기간으로 견줍니다. 줄을 누르거나 '차트에 표시할 타점' 을 고르면 차트의 ▲ · ▼ 가 그 전략으로 바뀝니다 ([타점 목록] · [백테스트] 탭은 늘 외인평단 규칙).<br>
+   · [알림] 의 '새 ▲ 매수 타점 · 새 ▼ 손절 타점': 종목 하나 또는 관심 종목 전체에서 고른 전략의 타점이 나면 알립니다. 외국인 순매수는 장 마감 뒤 나오므로 평일 08:00 ~ 22:00 에 30 분마다 확정된 날만 확인하고, 같은 타점은 한 번만 알립니다.<br>
+   · [재무] 맨 위: 증권사 목표가 평균 · 투자의견 · 최근 리포트. [일정]: 관심 종목의 실적 · IR · 주총 · 배당 공시, 정기보고서 기한, 공모주 청약일.<br>
+   · [CSV 저장]: 표를 엑셀에서 여는 파일로 저장합니다. PC 는 data\export 폴더, 휴대폰은 다운로드 폴더의 StockFlowMonitor (안드로이드 10 이상).<br><br>
    <b>17. 알아 둘 것</b><br>평단은 종가로 만든 추정값이며 실제 체결 단가가 아닙니다. 거래대금 · 순매수 금액도 추정값입니다. 당일 수급은 장 마감 뒤에 반영됩니다. 투자 판단 참고용이며 투자 권유가 아닙니다.
   </div>
   <div data-only="en">
@@ -878,6 +908,12 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
    · [Open broker app] (phone app): SK Securities · Kakao Pay Securities · Hana Securities buttons copy the stock name · code · buy / sell · quantity · price text and open that broker's app (paste it there). If the app is not installed, an install hint appears. Pick the brokers to show with [⚙]. On PC only a note is shown.<br>[News]: left = [Stock news] · [Disclosures] of the selected stock ([More] for the next page), right = market news ([Top] · [Flash] · [Most read]). Click a headline to open the article; click a disclosure to read it in a window here (Naver Finance, no key).<br><br>
    <b>16-3. Alerts · conditional orders</b><br>[Alerts]: pick a Korean stock from the watchlist and a condition - price ≥ / ≤, change % ≥ / ≤, volume multiple (today ÷ 20-day average), crossing above / below the foreign average cost. [Repeat] once = turns off after firing, daily = watches again the next day. Turn on [Conditional order (alert only)] with buy / sell, quantity and limit price to get 'conditional buy reached … buy 10 shares' - <b>no order is ever placed</b>; place it yourself in your broker's app.<br>Checks every 30 s during market hours (weekdays 09:00-15:30 KST) while the program runs (minimised is fine). PC: Windows notification + in-app banner and sound; phone: phone notification, with [Phone background watch] to keep watching when the app is in the background. [Check now] checks once with current quotes; [Test alert] shows how an alert looks.<br><br>
    <b>16-4. Trading trend · market trend</b><br>[Quote] 'Investor trading trend': net buying by individuals, foreigners and institutions over the last 5 / 20 / 60 days, and foreign ownership. [Amount] = net buy shares × that day's close (estimate, KRW 100M), [Shares] = shares. Red bar = net buy, blue = net sell. The period totals and the change in foreign ownership (pp) are on top. Below, 'Broker trading' lists the five member firms that sold / bought the stock most on the latest trading day (shares) and the total of foreign brokerage windows (estimate); 'Short selling' shows Korea Exchange (KRX) short volume, value, share of total volume and the net short balance (% of listed shares, published about 2 trading days late) for the last 20 / 60 trading days.<br>[Market trend] in the header: pick [KOSPI] or [KOSDAQ] to see (1) net buying by investor (KRW 100M) (2) program trading (arbitrage, non-arbitrage, total) (3) advancers / decliners (limit up, up, flat, down, limit down) (4) daily net buying by investor for the last 5 / 10 / 20 days with totals. 'Market funds' shows KOFIA investor deposits, margin loan balance (KOSPI · KOSDAQ), unpaid settlement and forced sales for the last 20 / 60 days (KRW 100M, one business day late) with daily and period changes. Ranking below: gainers, losers, volume, value, market cap ([Include ETF · ETN] shows ETFs), foreign / institutional net buy (top / bottom net buy amount over 1 / 5 / 20 days among the 100 largest stocks, estimate), themes (click a theme for its stocks). Click a row to open the stock in [Quote]; [+] adds it to the watchlist. Refreshes every 30 s while the market is open.<br><br>
+   <b>16-5. Screener · strategies · calendar · CSV (0.9.15)</b><br>
+   · [Screener]: pick the market and number of stocks, press [Search]; changing a condition filters at once. Click a row for its chart, ＋ to add it to the watchlist.<br>
+   · [Strategies] tab in [Daily analysis]: compares foreign avg cost, Ichimoku, Bollinger breakout and MA cross over the same period. Click a row to show that strategy's ▲ · ▼ on the chart ([Signals] and [Backtest] always use the foreign avg rule).<br>
+   · [Alerts] 'New ▲ entry / ▼ exit signal': one stock or the whole watchlist, checked every 30 min on weekdays 08:00-22:00 KST using finished days only; each signal is reported once.<br>
+   · Top of [Financials]: mean analyst target, opinion and recent reports. [Calendar]: watchlist filings, report deadlines, IPO subscriptions.<br>
+   · [Save CSV]: PC = data\export, phone = Download/StockFlowMonitor (Android 10+).<br><br>
    <b>17. Notes</b><br>Average cost, turnover and net-buy amounts are estimates based on closing prices. Same-day flows appear after the market close. Reference only - not investment advice.
   </div>
   <div style="text-align:right;margin-top:8px"><button id="helpClose" data-en="Close">닫기</button></div>
@@ -965,7 +1001,7 @@ function ready(){
 // 쓰는 호출 (아래 표) 은 두 번 들어가지 않게 다시 하지 않고 바로 알린다.
 var CALL_WR = {us_watch_set:1, add_stock:1, sector_fav:1, portfolio_del:1, portfolio_add:1, fav_toggle:1, dart_key:1, stocks_order:1, set_options:1, remove_stock:1,
   recent_touch:1, prefs_set:1, open_path:1, groups_set:1, drawings_set:1, alert_toggle:1, alert_test:1, alert_save:1, alert_enable:1, alert_del:1, alert_check:1,
-  ai_save:1, account_save:1, account_del:1};
+  ai_save:1, account_save:1, account_del:1, csv_save:1};
 function netErr(e){ return !!(e && e.sfmNet) || /failed to fetch|networkerror|network error|load failed|network request failed/i.test(String(e && e.message || e || "")); }
 function netShow(e){   // 도구 띠 오른쪽 (#msg): 한국어 알림 + [다시 시도] = 지금 보는 화면을 다시 읽음
   var nm = e && e.sfmCall ? " (" + e.sfmCall + ")" : "";
@@ -1205,14 +1241,14 @@ function legendHtml(myOnly, live){
     + it("p",'<i style="border-color:'+COL.p+'"></i>',"개인매수평단","Retail avg cost")
     + it("f",'<i style="border-color:'+COL.f+'"></i>',"외인매수평단","Foreign avg cost")
     + it("i",'<i style="border-color:'+COL.i+'"></i>',"기관매수평단","Inst. avg cost")
-    + it(live ? "sig_live" : "sig","","▲ 매수 · ▼ 손절 타점","▲ Entry · ▼ Exit","buy")   // 타점은 차트마다 따로 기억 (일봉 분석 = sig, 장중 분봉 = sig_live)
+    + it(live ? "sig_live" : "sig","","▲ 매수 · ▼ 손절 타점" + (live || STRSEL === "favg" ? "" : " · " + stratNm(STRSEL)),"▲ Entry · ▼ Exit" + (live || STRSEL === "favg" ? "" : " · " + stratNm(STRSEL)),"buy")   // 타점은 차트마다 따로 기억 (일봉 분석 = sig, 장중 분봉 = sig_live)
     + my;
 }
 function drawLegend(){ $("legend").innerHTML = legendHtml(isStd()); if ($("liveLegend")) $("liveLegend").innerHTML = legendHtml(false, true); }
 document.addEventListener("click", function(e){ var g = e.target.closest(".lg[data-k]"); if (g) toggleLine(g.dataset.k); });
 var GEO = null, DAYC = null;
 function dayTip(i){
-  var S = CUR.series, sg = CUR.signals.filter(function(s){ return s.i === i; })[0];
+  var S = CUR.series, sg = chartSigs().filter(function(s){ return s.i === i; })[0];
   var chg = i ? (S.close[i] / S.close[i-1] - 1) * 100 : 0;
   var h = "<b>" + D(S.date[i]) + "</b><br>"
     + L("시가 ","O ") + N(S.open[i]) + " · " + L("고가 ","H ") + N(S.high[i]) + " · " + L("저가 ","L ") + N(S.low[i]) + "<br>"
@@ -1244,7 +1280,7 @@ function dayData(){
   return {n:S.date.length, o:S.open, h:S.high, l:S.low, c:S.close, v:S.volume, mfi:S.mfi, fmt:N, lineDash:[5,3], t:S.date, drawKey:CODE + "_day", myTrades:my.marks,
     xlab:function(i){ return D(S.date[i]); },
     lines:[{arr:S.p_avg, color:COL.p, w:1.6, key:"p"}, {arr:S.i_avg, color:COL.i, w:1.8, key:"i"}, {arr:S.f_avg, color:COL.f, w:2.4, key:"f"}].concat(my.line),
-    marks:CUR.signals.map(function(s){ return {i:s.i, type:s.type, size:6 + s.score * .9}; }),
+    marks:chartSigs().map(function(s){ return {i:s.i, type:s.type, size:6 + s.score * .9}; }),
     shade:function(i){ return S.f_avg[i] != null && S.close[i] < S.f_avg[i] ? "rgba(59,130,246,.10)" : null; },
     panes:flowPanes({p:S.p_cum, i:S.i_cum, f:S.f_cum}, {f:S.f_amt, i:S.i_amt, p:S.p_amt}, S.hold, "day")};
 }
@@ -1297,7 +1333,7 @@ function periodData(P0){
   var dates = R.map(function(r){ return r.date; }), pick = function(k){ return R.map(function(r){ return r[k]; }); };
   var c = pick("close"), fA = at(S.f_avg), my = mine(CODE, dates), T = MYTRV[CODE] || [], myMarks = [];
   T.forEach(function(t){ var k = kidx[pkey(t.date, u)]; if (k != null) myMarks.push({i:k, side:t.side, price:t.price}); });   // ◆ = 그 날이 든 주 · 달
-  var sig = []; CUR.signals.forEach(function(s){ var k = kidx[pkey(s.date, u)]; if (k != null) sig.push({i:k, type:s.type, size:6 + s.score * .9}); });
+  var sig = []; chartSigs().forEach(function(s){ var k = kidx[pkey(s.date, u)]; if (k != null) sig.push({i:k, type:s.type, size:6 + s.score * .9}); });
   var o = OV.filter(function(x){ return x.code === CODE; })[0], q = o && o.q;
   var amt = {f:sm("f"), i:sm("i"), p:sm("p")};
   return {n:n, o:pick("open"), h:pick("high"), l:pick("low"), c:c, v:pick("volume"), fmt:N, lineDash:[5,3], t:dates, per:u, di:di, keys:keys, amt:amt,
@@ -1336,8 +1372,9 @@ function drawChart(){
   if (P0 && Date.now() - (P0._at || 0) > 600000) loadPer(true);   // 10 분 지나면 새로 받기 (그동안은 받아 둔 것)
   var q = std && PUNIT === "day" ? (OV.filter(function(x){ return x.code === CODE; })[0] || {}).q : null, qs = q && q.price != null ? q.price + ":" + q.volume : "";
   var src = std ? P0 : CUR;
-  if (DAYC.src !== src || DAYC.srcP !== P0 || DAYC.srcQ !== qs){ var ck = DAYMODE + ":" + CODE + ":" + PUNIT + ":" + (P0 ? P0.rows.length : CUR.series.date.length), same = DAYC.ckey === ck;
-    DAYC.src = src; DAYC.srcP = P0; DAYC.srcQ = qs; DAYC.ckey = ck;
+  var sk = STRSEL + (STRSEL !== "favg" && STRD && STRD.k === strKey() ? 1 : 0);       // 전략을 바꾸거나 그 타점을 받으면 표시를 다시
+  if (DAYC.srcS !== sk || DAYC.src !== src || DAYC.srcP !== P0 || DAYC.srcQ !== qs){ var ck = DAYMODE + ":" + CODE + ":" + PUNIT + ":" + (P0 ? P0.rows.length : CUR.series.date.length), same = DAYC.ckey === ck;
+    DAYC.srcS = sk; DAYC.src = src; DAYC.srcP = P0; DAYC.srcQ = qs; DAYC.ckey = ck;
     DAYC.setData(std ? stdKr(P0, q) : P0 ? periodData(P0) : dayData(), same); if (!same && RANGE) DAYC.last(RANGE); if (DAYC.fillMenu) DAYC.fillMenu(); }
   else DAYC.draw();
   if (!(CODE in MYTRV)) withMine(CODE, function(){ DAYC.src = null; drawChart(); });
@@ -1378,9 +1415,10 @@ function drawTab(){
   if (TAB === "opt") return drawOpts(el);
   if (TAB === "brief") return drawBrief(el);
   if (!CUR){ el.innerHTML = ""; return; }
-  var S = CUR.series, h = "";
+  if (TAB === "strat") return drawStrat(el);
+  var S = CUR.series, h = "", csv = function(ko, en){ return '<div class="toolbar">' + csvBtn((CUR.name || CODE) + "_" + L(ko, en), "#tabT") + '</div>'; };
   if (TAB === "sig"){
-    h = asOfHTML("sig") + nowHTML() + '<div class="tblbox"><table><tr><th class="l">'+L("일자","Date")+'</th><th class="l">'+L("타점","Signal")+'</th><th class="l">'+L("근거","Reason")+'</th><th>'+L("종가","Close")+'</th><th>'+L("외인평단","Foreign avg")+'</th><th>'+L("괴리","Gap")+'</th><th>'+L("거래량 배율","Vol ratio")+'</th><th>'+L("외인 순매수 (억)","Foreign net (100M)")+'</th><th>MFI</th><th class="l">'+L("확인 조건","Confirmations")+'</th></tr>';
+    h = asOfHTML("sig") + nowHTML() + csv("타점목록","signals") + '<div class="tblbox"><table id="tabT"><tr><th class="l">'+L("일자","Date")+'</th><th class="l">'+L("타점","Signal")+'</th><th class="l">'+L("근거","Reason")+'</th><th>'+L("종가","Close")+'</th><th>'+L("외인평단","Foreign avg")+'</th><th>'+L("괴리","Gap")+'</th><th>'+L("거래량 배율","Vol ratio")+'</th><th>'+L("외인 순매수 (억)","Foreign net (100M)")+'</th><th>MFI</th><th class="l">'+L("확인 조건","Confirmations")+'</th></tr>';
     CUR.signals.slice().reverse().forEach(function(s){ var b = s.type === "BUY";
       h += '<tr><td class="l">'+D(s.date)+'</td><td class="l '+(b?"buy":"sell")+'">'+(b?"▲ "+L("매수","BUY"):"▼ "+L("손절","EXIT"))+'</td><td class="l">'+esc(tr(s.why))+'</td><td>'+N(s.close)+'</td><td>'+N(s.avg)+'</td><td class="'+(s.gap>=0?"up":"dn")+'">'+P(s.gap)+'</td><td>'+(s.vratio==null?"-":s.vratio.toFixed(2))+'</td><td class="'+(s.flow>=0?"up":"dn")+'">'+EOK(s.flow)+'</td><td>'+(s.mfi==null?"-":s.mfi)+'</td><td class="l">'+(s.checks.length?s.checks.map(tr).map(esc).join(" · ")+" ("+s.score+")":"-")+'</td></tr>'; });
     h += '</table></div><div class="note">'+L("매수 타점: 외인평단이 멈췄다가 다시 오르는 날 · 외국인 순매수가 다시 시작된 날 · 종가가 외인평단을 위로 넘은 날. 손절 타점: 종가가 외인평단 아래로 내려간 첫날. 확인 조건은 거래량 배율 · 외인 자금 유입 · MFI · OBV · 60일선 위 · 외인·기관 동반 · CMF 일곱 가지입니다 (타점을 만들거나 없애지 않음).",
@@ -1388,12 +1426,12 @@ function drawTab(){
   } else if (TAB === "bt"){
     var b = CUR.backtest;
     h = asOfHTML("bt") + '<div class="card kpi"><span><span class="k">'+L("거래 횟수","Trades")+'</span> <b>'+b.count+'</b></span><span>'+L("승률","Win rate")+' <b>'+(b.win_rate==null?"-":b.win_rate+"%")+'</b></span><span>'+L("평균 수익률","Mean return")+' <b>'+P(b.avg_ret)+'</b></span><span>'+L("최고 / 최저","Best / worst")+' <b class="up">'+P(b.best)+'</b> / <b class="dn">'+P(b.worst)+'</b></span><span>'+L("규칙 누적 수익률","Rule total")+' <b class="'+(b.total>=0?"up":"dn")+'">'+P(b.total)+'</b></span><span>'+L("같은 기간 보유","Buy & hold")+' <b class="'+(b.buy_hold>=0?"up":"dn")+'">'+P(b.buy_hold)+'</b></span><span>'+L("최대 낙폭 규칙 / 보유","Max drawdown rule / hold")+' <b class="dn">'+P(b.mdd)+'</b> / <b class="dn">'+P(b.hold_mdd)+'</b></span></div>'
-      + '<div class="tblbox"><table><tr><th class="l">'+L("매수일","Entry")+'</th><th>'+L("매수가","Entry px")+'</th><th class="l">'+L("매도일","Exit")+'</th><th>'+L("매도가","Exit px")+'</th><th>'+L("수익률","Return")+'</th><th>'+L("보유 일수","Days")+'</th><th>'+L("확인 조건 수","Confirmations")+'</th></tr>';
+      + csv("백테스트","backtest") + '<div class="tblbox"><table id="tabT"><tr><th class="l">'+L("매수일","Entry")+'</th><th>'+L("매수가","Entry px")+'</th><th class="l">'+L("매도일","Exit")+'</th><th>'+L("매도가","Exit px")+'</th><th>'+L("수익률","Return")+'</th><th>'+L("보유 일수","Days")+'</th><th>'+L("확인 조건 수","Confirmations")+'</th></tr>';
     b.trades.slice().reverse().forEach(function(t){ h += '<tr><td class="l">'+D(t.in)+'</td><td>'+N(t.in_px)+'</td><td class="l">'+D(t.out)+(t.open?L(" (보유 중)"," (open)"):"")+'</td><td>'+N(t.out_px)+'</td><td class="'+(t.ret>=0?"up":"dn")+'">'+P(t.ret)+'</td><td>'+t.days+'</td><td>'+t.score+'</td></tr>'; });
     h += '</table></div><div class="note">'+L("매수 타점 다음 거래일 시가에 사서 손절 타점 다음 거래일 시가에 판 것으로 계산합니다 (외국인 순매수는 장 마감 뒤에 확정됨). 왕복 비용 " + b.cost_pct + " % 를 뺐고 (단순 보유도 같음), 호가 차이 · 배당은 넣지 않았습니다. 과거 결과이며 앞으로의 수익을 뜻하지 않습니다.",
       "Buy at the next open after an entry signal, sell at the next open after an exit signal (foreign flow is final only after the close). Round-trip cost " + b.cost_pct + " % deducted (also from buy & hold); no slippage or dividends. Past results do not indicate future returns.")+'</div>';
   } else {
-    h = '<div class="tblbox"><table><tr><th class="l">'+L("일자","Date")+'</th><th>'+L("주가","Close")+'</th><th>'+L("거래량","Volume")+'</th><th>'+L("거래대금 (억)","Turnover (100M)")+'</th><th>'+L("개인","Retail")+'</th><th>'+L("외국인","Foreign")+'</th><th>'+L("기관계","Inst.")+'</th><th>'+L("개인매수평단","Retail avg")+'</th><th>'+L("외인매수평단","Foreign avg")+'</th><th>'+L("기관매수평단","Inst. avg")+'</th><th>'+L("외인 누적 (억)","Foreign cum. (100M)")+'</th><th>MFI</th></tr>';
+    h = csv("일별자료","daily") + '<div class="tblbox"><table id="tabT"><tr><th class="l">'+L("일자","Date")+'</th><th>'+L("주가","Close")+'</th><th>'+L("거래량","Volume")+'</th><th>'+L("거래대금 (억)","Turnover (100M)")+'</th><th>'+L("개인","Retail")+'</th><th>'+L("외국인","Foreign")+'</th><th>'+L("기관계","Inst.")+'</th><th>'+L("개인매수평단","Retail avg")+'</th><th>'+L("외인매수평단","Foreign avg")+'</th><th>'+L("기관매수평단","Inst. avg")+'</th><th>'+L("외인 누적 (억)","Foreign cum. (100M)")+'</th><th>MFI</th></tr>';
     for (var i = S.date.length - 1; i >= 0; i--){
       var c = function(v){ return '<td class="'+(v>0?"up":v<0?"dn":"")+'">'+(S.has_flow[i]?N(v):"-")+'</td>'; };
       h += '<tr><td class="l">'+D(S.date[i])+'</td><td>'+N(S.close[i])+'</td><td>'+N(S.volume[i])+'</td><td>'+EOK(S.value[i])+'</td>'+c(S.indiv[i])+c(S.frgn[i])+c(S.inst[i])+'<td>'+N(S.p_avg[i])+'</td><td>'+N(S.f_avg[i])+'</td><td>'+N(S.i_avg[i])+'</td><td class="'+(S.f_cum[i]>=0?"up":"dn")+'">'+EOK(S.f_cum[i])+'</td><td>'+(S.mfi[i]==null?"-":S.mfi[i])+'</td></tr>'; }
@@ -1508,8 +1546,8 @@ function setView(v){
   if (MAXC) exitMax();
   VIEW = v; try { localStorage.setItem("sfm_view", v); } catch(e){}
   Array.prototype.forEach.call(document.querySelectorAll("header .vw"), function(b){ b.classList.toggle("on", b.dataset.v === v); });
-  ["day","live","us","map","pf","sec","fin","news","quote","alert","mk"].forEach(function(k){ $(k + "View").style.display = (v === "mkt" ? "mk" : v) === k ? "flex" : "none"; });
-  document.body.classList.toggle("wide", v === "map" || v === "pf" || v === "sec" || v === "mkt");   // 지도 · 계좌 · 업종 · 시장 동향은 종목 칸을 서랍으로 ([☰])
+  ["day","live","us","map","pf","sec","fin","news","quote","alert","mk","scr","cal"].forEach(function(k){ $(k + "View").style.display = (v === "mkt" ? "mk" : v) === k ? "flex" : "none"; });
+  document.body.classList.toggle("wide", v === "map" || v === "pf" || v === "sec" || v === "mkt" || v === "scr" || v === "cal");   // 지도 · 계좌 · 업종 · 시장 동향은 종목 칸을 서랍으로 ([☰])
   if (typeof leftMode === "function"){ leftMode(); fitNav(); }
   if (v === "live"){ LCODE = LCODE || CODE; liveTick(true); }
   else if (v === "us") usTick(true);
@@ -1521,6 +1559,8 @@ function setView(v){
   else if (v === "quote") quoteLoad(true);
   else if (v === "alert") alertLoad();
   else if (v === "mkt") mktLoad(true);
+  else if (v === "scr") scrLoad();
+  else if (v === "cal") calLoad();
   else drawChart();
   drawLegend(); drawHead();
 }
@@ -1793,6 +1833,7 @@ var FCODE = null, FIN = null, FPER = "annual", DFS = "CFS", DST = null, DTAB = "
 (function(){ var y = new Date().getFullYear(), h = ""; for (var k = 0; k < 7; k++) h += '<option>' + (y - k) + '</option>'; $("dYear").innerHTML = '<option value="">' + L("최근","Latest") + '</option>' + h; })();
 async function finLoad(){
   var code = FCODE || CODE; if (!code || !/^[0-9][0-9A-Z]{5}$/.test(code)){ $("finTitle").textContent = L("국내 종목을 왼쪽 목록에서 골라 주세요","Pick a Korean stock on the left"); return; }
+  if (FCODE !== code || !SINFO || SINFO.code !== code) setTimeout(function(){ sinfoLoad(code); }, 0);
   FCODE = code; var nm = (OV.filter(function(o){ return o.code === code; })[0] || {}).name || (CUR && CODE === code && CUR.name) || code;
   $("finTitle").textContent = nm + " (" + code + ")"; $("finMsg").textContent = L("재무 자료 받는 중…","Loading…");
   var r = await call("fin_summary", code); if (FCODE !== code) return;
@@ -1988,7 +2029,7 @@ function mine(code, dates){
 function pfChanged(){ MYTRV = {}; DAYC.src = null; LIVEC.src = null; USC.src = null; PFH = null; }
 function money(v, us){ return v == null ? "-" : us ? "$" + N2(v) : N(Math.round(v)); }
 function sgn(v, us){ return v == null ? "-" : (v > 0 ? "+" : "") + money(v, us); }
-function accName(id){ var a = PF && PF.accounts.filter(function(x){ return x.id === id; })[0]; return a ? a.name : ""; }
+function accNameOf(id){ var a = PF && PF.accounts.filter(function(x){ return x.id === id; })[0]; return a ? accName(a) : ""; }
 function curAcc(){ return PF && PF.accounts.filter(function(x){ return x.id === $("pfAcc").value; })[0]; }
 async function pfLoad(){
   $("pfMsg").textContent = L("시세 받는 중…","Loading quotes…");
@@ -2020,7 +2061,7 @@ function drawPf(){
   var sum = "";
   [["KR", L("국내 (원)","Korea (KRW)"), false], ["US", L("미국 (달러)","US (USD)"), true]].forEach(function(m){ var t = PF.total[m[0]];
     if (!t.cost && !t.realized) return;
-    sum += '<div><b>'+m[1]+'</b>'+(PFACC ? ' <span class="note">'+esc(accName(PFACC))+'</span>' : ' <span class="note">'+L("전체 계좌","all accounts")+'</span>')+'<br><span class="k">'+L("매입","Cost")+'</span><b>'+money(t.cost, m[2])+'</b> · <span class="k">'+L("평가","Value")+'</span><b>'+money(t.eval, m[2])+'</b><br>'
+    sum += '<div><b>'+m[1]+'</b>'+(PFACC ? ' <span class="note">'+esc(accNameOf(PFACC))+'</span>' : ' <span class="note">'+L("전체 계좌","all accounts")+'</span>')+'<br><span class="k">'+L("매입","Cost")+'</span><b>'+money(t.cost, m[2])+'</b> · <span class="k">'+L("평가","Value")+'</span><b>'+money(t.eval, m[2])+'</b><br>'
       + '<span class="k">'+L("평가 손익","Unrealised")+'</span><b class="'+U(t.pl)+'">'+sgn(t.pl, m[2])+' ('+P(t.pl_pct)+')</b> · <span class="k">'+L("실현 손익","Realised")+'</span><b class="'+U(t.realized)+'">'+sgn(t.realized, m[2])+'</b></div>'; });
   $("pfSum").innerHTML = sum || '<span class="note">'+L("아직 매매 기록이 없습니다. 위 [＋ 계좌 추가] 로 증권사 계좌를 만들고, 아래 [매매 기록 넣기] 에서 넣어 주세요.","No trades yet. Create an account with [+ Account], then add trades below.")+'</span>';
   var pos = PF.positions.slice().sort(function(x, y){ return (y.qty > 0) - (x.qty > 0) || (y.eval || 0) - (x.eval || 0); });
@@ -2033,7 +2074,7 @@ function drawPf(){
   $("pfPos").innerHTML = h + (pos.length ? "" : '<tr><td class="l" colspan="11">'+L("보유 종목 없음","No holdings")+'</td></tr>') + '</table>';
   var t = '<table><tr><th class="l">'+L("날짜","Date")+'</th><th class="l">'+L("계좌","Account")+'</th><th class="l">'+L("종목","Stock")+'</th><th class="l">'+L("구분","Side")+'</th><th>'+L("수량","Qty")+'</th><th>'+L("가격","Price")+'</th><th>'+L("금액","Amount")+'</th><th>'+L("수수료","Fee")+'</th><th>'+L("세금","Tax")+'</th><th class="l">'+L("메모","Memo")+'</th><th></th></tr>';
   PF.trades.forEach(function(x){ var us = x.market === "US", b = x.side === "BUY";
-    t += '<tr><td class="l">'+D8(x.date)+'</td><td class="l">'+esc(accName(x.account))+'</td><td class="l">'+esc(x.name)+' <span class="note">'+esc(x.code)+'</span></td><td class="l '+(b?"buy":"sell")+'">'+(b?L("매수","Buy"):L("매도","Sell"))+'</td>'
+    t += '<tr><td class="l">'+D8(x.date)+'</td><td class="l">'+esc(accNameOf(x.account))+'</td><td class="l">'+esc(x.name)+' <span class="note">'+esc(x.code)+'</span></td><td class="l '+(b?"buy":"sell")+'">'+(b?L("매수","Buy"):L("매도","Sell"))+'</td>'
       + '<td>'+x.qty.toLocaleString("en-US")+'</td><td>'+money(x.price, us)+'</td><td>'+money(x.price * x.qty, us)+'</td><td>'+money(x.fee, us)+'</td><td>'+money(x.tax || 0, us)+'</td><td class="l">'+esc(x.memo || "")+'</td>'
       + '<td><button class="rm mini" data-tdel="'+x.id+'" title="'+L("이 기록 지우기","Delete this trade")+'">✕</button></td></tr>'; });
   $("pfTr").innerHTML = t + (PF.trades.length ? "" : '<tr><td class="l" colspan="11">'+L("기록 없음","No trades")+'</td></tr>') + '</table>';
@@ -2214,9 +2255,10 @@ async function newsLoad(more){
         : '<div class="ni"><a data-d="' + esc(it.id) + '">' + esc(it.title) + '</a><div class="meta">' + esc(it.by) + ' · ' + esc(it.time) + '</div></div>'; }).join("");
       if (more) $("nList").insertAdjacentHTML("beforeend", h || ""); else $("nList").innerHTML = h || '<div class="note">' + L("자료 없음", "No data") + '</div>'; }
   }
-  if (!more) mktLoad();
+  if (!more) mnewsLoad();
 }
-async function mktLoad(){
+// 시장 동향의 mktLoad 와 이름이 겹쳐 시황 뉴스가 안 나오던 것 (2026-12-24 이름 나눔)
+async function mnewsLoad(){
   var cat = MCAT; $("mList").innerHTML = '<div class="note">' + L("받는 중…", "Loading…") + '</div>';
   var r = await call("news_market", cat, 1); if (MCAT !== cat) return;
   if (!r.ok){ $("mList").innerHTML = '<div class="note">' + esc(r.error) + '</div>'; return; }
@@ -2226,12 +2268,13 @@ async function mktLoad(){
 $("nTab").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; NTAB = b.dataset.t;
   Array.prototype.forEach.call($("nTab").children, function(x){ x.classList.toggle("on", x === b); }); newsLoad(); });
 $("mTab").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; MCAT = b.dataset.c;
-  Array.prototype.forEach.call($("mTab").children, function(x){ x.classList.toggle("on", x === b); }); mktLoad(); });
+  Array.prototype.forEach.call($("mTab").children, function(x){ x.classList.toggle("on", x === b); }); mnewsLoad(); });
 $("nMore").addEventListener("click", function(){ NPAGE++; newsLoad(true); });
-$("nList").addEventListener("click", async function(e){ var a = e.target.closest("a[data-d]"); if (!a) return; e.preventDefault();
-  $("discTitle").textContent = a.textContent; $("discFrame").srcdoc = '<p style="font-family:sans-serif">' + L("받는 중…", "Loading…") + '</p>'; $("discBox").style.display = "flex";
-  var r = await call("disclosure_body", NCODE, a.dataset.d);
-  $("discFrame").srcdoc = r.ok ? '<meta charset="utf-8"><style>body{font-family:"Malgun Gothic",sans-serif;font-size:13px;margin:12px}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid #999;padding:2px 4px}</style>' + r.result.html : esc(r.error); });
+$("nList").addEventListener("click", async function(e){ var a = e.target.closest("a[data-d]"); if (!a) return; e.preventDefault(); openDisc(NCODE, a.dataset.d, a.textContent); });
+async function openDisc(code, id, title){
+  $("discTitle").textContent = title; $("discFrame").srcdoc = '<p style="font-family:sans-serif">' + L("받는 중…", "Loading…") + '</p>'; $("discBox").style.display = "flex";
+  var r = await call("disclosure_body", code, id);
+  $("discFrame").srcdoc = r.ok ? '<meta charset="utf-8"><style>body{font-family:"Malgun Gothic",sans-serif;font-size:13px;margin:12px}table{border-collapse:collapse;max-width:100%}td,th{border:1px solid #999;padding:2px 4px}</style>' + r.result.html : esc(r.error); }
 $("discClose").addEventListener("click", function(){ $("discBox").style.display = "none"; $("discFrame").srcdoc = ""; });
 
 async function quoteLoad(first){
@@ -2737,8 +2780,8 @@ $("mkRefresh").onclick = function(){ mktLoad(true); };
 
 // ------------------------------------------------------------ 알림 · 예약 매매 (sfm_alert, 실제 주문 없음)
 var AL = null, ALEDIT = null, ALSEEN = null;
-var ALUNIT = {price_ge:["원","KRW"], price_le:["원","KRW"], chg_ge:["%","%"], chg_le:["%","%"], vol_ge:["배","x"], favg_up:["",""], favg_dn:["",""]};
-var ALKIND_EN = {price_ge:"Price ≥", price_le:"Price ≤", chg_ge:"Change % ≥", chg_le:"Change % ≤", vol_ge:"Volume ≥ x 20-day avg", favg_up:"Crosses above foreign avg", favg_dn:"Falls below foreign avg"};
+var ALUNIT = {price_ge:["원","KRW"], price_le:["원","KRW"], chg_ge:["%","%"], chg_le:["%","%"], vol_ge:["배","x"], favg_up:["",""], favg_dn:["",""], sig_buy:["",""], sig_sell:["",""]};
+var ALKIND_EN = {price_ge:"Price ≥", price_le:"Price ≤", chg_ge:"Change % ≥", chg_le:"Change % ≤", vol_ge:"Volume ≥ x 20-day avg", favg_up:"Crosses above foreign avg", favg_dn:"Falls below foreign avg", sig_buy:"New ▲ entry signal (after daily data is final)", sig_sell:"New ▼ exit signal (after daily data is final)"};
 function alKindName(k){ return LANG === "en" ? (ALKIND_EN[k] || k) : ((AL && AL.kinds[k]) || k); }
 async function alertLoad(){
   var r = await call("alert_status"); if (!r.ok){ $("alState").textContent = r.error; return; }
@@ -2746,26 +2789,28 @@ async function alertLoad(){
 }
 function alFillCodes(){
   var cur = $("alCode").value, kr = OV.filter(function(o){ return o.market !== "US"; });
-  $("alCode").innerHTML = kr.map(function(o){ return '<option value="'+esc(o.code)+'">'+esc(o.name)+' ('+esc(o.code)+')</option>'; }).join("") || '<option value="">' + L("관심 종목에 국내 종목을 먼저 넣으세요", "Add a Korean stock first") + '</option>';
-  $("alCode").value = cur || (kr.some(function(o){ return o.code === CODE; }) ? CODE : (kr[0] || {}).code || "");
+  $("alCode").innerHTML = (/^sig/.test($("alKind").value) ? '<option value="ALL">' + L("관심 종목 전체","Whole watchlist") + '</option>' : "") + kr.map(function(o){ return '<option value="'+esc(o.code)+'">'+esc(o.name)+' ('+esc(o.code)+')</option>'; }).join("") || '<option value="">' + L("관심 종목에 국내 종목을 먼저 넣으세요", "Add a Korean stock first") + '</option>';
+  $("alCode").value = cur && Array.prototype.some.call($("alCode").options, function(o){ return o.value === cur; }) ? cur : (kr.some(function(o){ return o.code === CODE; }) ? CODE : (kr[0] || {}).code || "");
 }
 function alSync(){ var k = $("alKind").value, u = ALUNIT[k] || ["",""];
-  $("alValL").style.display = /favg/.test(k) ? "none" : ""; $("alUnit").textContent = L(u[0], u[1]);
+  var sig = /^sig/.test(k); $("alStratL").style.display = sig ? "" : "none"; $("alOrdL").style.display = sig ? "none" : ""; if (sig) $("alOrd").checked = false;
+  if (!$("alStrat").options.length || $("alStrat").dataset.l !== LANG){ $("alStrat").innerHTML = stratOpts($("alStrat").value || "favg"); $("alStrat").dataset.l = LANG; }
+  $("alValL").style.display = /favg|^sig/.test(k) ? "none" : ""; $("alUnit").textContent = L(u[0], u[1]);
   $("alForm").classList.toggle("order", $("alOrd").checked); }
 function drawAlert(){
   if (!AL) return;
   $("alOn").checked = !!AL.enabled;
   var st = AL.state || {};
   $("alState").textContent = (AL.open ? L("장중 - ", "Market open - ") + AL.interval + L(" 초마다 확인", " s interval") : L("장 시간 아님 (평일 09:00 ~ 15:30 에 확인)", "Market closed (checks weekdays 09:00-15:30 KST)"))
-    + (st.last_check ? L(" · 마지막 확인 ", " · last ") + st.last_check : "") + (st.error ? " · " + st.error : "");
+    + (st.last_check ? L(" · 마지막 확인 ", " · last ") + st.last_check : "") + (st.sig_check ? L(" · 타점 확인 ", " · signals checked ") + st.sig_check : "") + (st.error ? " · " + st.error : "");
   var kv = $("alKind").value; $("alKind").innerHTML = Object.keys(AL.kinds).map(function(k){ return '<option value="'+k+'">'+esc(alKindName(k))+'</option>'; }).join(""); if (kv) $("alKind").value = kv;
   alFillCodes(); alSync();
   var h = '<table><tr><th class="l">'+L("종목","Stock")+'</th><th class="l">'+L("조건","Condition")+'</th><th class="l">'+L("예약 매매","Order")+'</th><th class="l">'+L("반복","Repeat")+'</th><th class="l">'+L("상태","Status")+'</th><th></th></tr>';
   AL.rules.forEach(function(x){ var o = x.order, u = ALUNIT[x.kind] || ["",""];
-    h += '<tr><td class="l'+(x.enabled?"":" off")+'"><b>'+esc(x.name)+'</b> <span class="note">'+esc(x.code)+'</span>'+(x.memo ? '<div class="note">'+esc(x.memo)+'</div>' : '')+'</td>'
-      + '<td class="l'+(x.enabled?"":" off")+'">'+esc(alKindName(x.kind))+(x.value != null && !/favg/.test(x.kind) ? ' <b>'+(/price/.test(x.kind) ? N(x.value) : N2(x.value))+'</b> '+L(u[0],u[1]) : '')+'</td>'
+    h += '<tr><td class="l'+(x.enabled?"":" off")+'"><b>'+(x.code === "ALL" ? L("관심 종목 전체","Whole watchlist") : esc(x.name)+'</b> <span class="note">'+esc(x.code)+'</span><b>')+'</b>'+(x.memo ? '<div class="note">'+esc(x.memo)+'</div>' : '')+'</td>'
+      + '<td class="l'+(x.enabled?"":" off")+'">'+esc(alKindName(x.kind))+(x.strat ? ' <b>'+esc(stratNm(x.strat))+'</b>' : '')+(x.value != null && !/favg/.test(x.kind) ? ' <b>'+(/price/.test(x.kind) ? N(x.value) : N2(x.value))+'</b> '+L(u[0],u[1]) : '')+'</td>'
       + '<td class="l">'+(o ? '<span class="'+(o.side==="buy"?"up":"dn")+'">'+(o.side==="buy"?L("매수","Buy"):L("매도","Sell"))+'</span> '+N(o.qty)+L("주","")+(o.price ? ' @ '+N(o.price) : '') : '-')+'</td>'
-      + '<td class="l">'+(x.repeat==="daily"?L("하루 한 번","Daily"):L("한 번","Once"))+'</td>'
+      + '<td class="l">'+(x.repeat==="daily"?(x.strat ? L("타점이 날 때마다","Every signal") : L("하루 한 번","Daily")):L("한 번","Once"))+'</td>'
       + '<td class="l">'+(x.enabled ? L("감시 중","Watching") : L("꺼짐","Off"))+(x.fired ? '<div class="note">'+L("울림 ","Fired ")+esc(x.fired)+'</div>' : '')+'</td>'
       + '<td style="white-space:nowrap"><button class="mini" data-ale="'+esc(x.id)+'">'+L("고치기","Edit")+'</button> <button class="mini" data-alt="'+esc(x.id)+'" data-on="'+(x.enabled?0:1)+'">'+(x.enabled?L("끄기","Off"):L("켜기","On"))+'</button> <button class="rm mini" data-ald="'+esc(x.id)+'">✕</button></td></tr>'; });
   $("alT").innerHTML = AL.rules.length ? h + '</table>' : '<div class="note" style="padding:8px">'+L("조건이 없습니다. 위에서 만들어 저장하세요.","No conditions yet - create one above.")+'</div>';
@@ -2781,13 +2826,13 @@ function alBgShow(){ var b = $("alBg"); if (!window.SFMA){ b.style.display = "no
   b.style.display = ""; b.classList.toggle("on", on);
   b.textContent = on ? L("휴대폰 백그라운드 감시: 켜짐", "Phone background watch: ON") : L("휴대폰 백그라운드 감시: 꺼짐", "Phone background watch: OFF"); }
 function alReset(){ ALEDIT = null; $("alFormTitle").textContent = L("새 조건","New condition"); $("alCancel").style.display = "none";
-  $("alVal").value = ""; $("alMemo").value = ""; $("alOrd").checked = false; $("alQty").value = ""; $("alPx").value = ""; $("alRep").value = "once"; alSync(); }
-$("alKind").onchange = alSync; $("alOrd").onchange = alSync;
+  $("alVal").value = ""; $("alMemo").value = ""; $("alOrd").checked = false; $("alQty").value = ""; $("alPx").value = ""; $("alRep").value = /^sig/.test($("alKind").value) ? "daily" : "once"; alSync(); }
+$("alKind").onchange = function(){ if (/^sig/.test(this.value)) $("alRep").value = "daily"; alFillCodes(); alSync(); }; $("alOrd").onchange = alSync;
 $("alCode").onchange = function(){ var o = OV.filter(function(x){ return x.code === $("alCode").value; })[0];
   if (o && o.state && /price/.test($("alKind").value) && !$("alVal").value) $("alVal").value = o.state.close; };
 $("alSave").onclick = async function(){
-  var nm = (OV.filter(function(o){ return o.code === $("alCode").value; })[0] || {}).name;
-  var rule = {id:ALEDIT, code:$("alCode").value, name:nm, kind:$("alKind").value, value:$("alVal").value, repeat:$("alRep").value, memo:$("alMemo").value,
+  var nm = $("alCode").value === "ALL" ? L("관심 종목 전체","Whole watchlist") : (OV.filter(function(o){ return o.code === $("alCode").value; })[0] || {}).name;
+  var rule = {id:ALEDIT, code:$("alCode").value, name:nm, kind:$("alKind").value, value:$("alVal").value, strat:$("alStrat").value, repeat:$("alRep").value, memo:$("alMemo").value,
     order: $("alOrd").checked ? {side:$("alSide").value, qty:$("alQty").value, price:$("alPx").value} : null};
   var r = await call("alert_save", rule);
   if (!r.ok){ $("alMsg").textContent = r.error; return; }
@@ -2799,7 +2844,7 @@ $("alT").addEventListener("click", async function(e){
   else if (t){ await call("alert_toggle", t.dataset.alt, t.dataset.on === "1"); alertLoad(); }
   else if (ed){ var x = AL.rules.filter(function(y){ return y.id === ed.dataset.ale; })[0]; if (!x) return; ALEDIT = x.id;
     $("alFormTitle").textContent = L("조건 고치기: ","Edit: ") + x.name; $("alCancel").style.display = "";
-    $("alCode").value = x.code; $("alKind").value = x.kind; $("alVal").value = x.value == null ? "" : x.value; $("alRep").value = x.repeat; $("alMemo").value = x.memo || "";
+    $("alKind").value = x.kind; alFillCodes(); $("alCode").value = x.code; if (x.strat){ alSync(); $("alStrat").value = x.strat; } $("alVal").value = x.value == null ? "" : x.value; $("alRep").value = x.repeat; $("alMemo").value = x.memo || "";
     $("alOrd").checked = !!x.order; if (x.order){ $("alSide").value = x.order.side; $("alQty").value = x.order.qty; $("alPx").value = x.order.price || ""; } alSync();
     $("alForm").scrollIntoView({block:"nearest"}); } });
 $("alOn").onchange = async function(){ await call("alert_enable", this.checked); alertLoad(); };
@@ -3026,5 +3071,6 @@ function hdrApply(){ setFold(!!UIP.hdr_fold, false); dcPlace(); fitNav(); leftMo
   hdrApply();
 })();
 </script>
+<script src="screen.js"></script>
 </body>
 </html>

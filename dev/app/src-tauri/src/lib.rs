@@ -12,6 +12,7 @@ pub mod market;
 pub mod net;
 pub mod news;
 pub mod portfolio;
+pub mod power;
 pub mod py;
 pub mod screen;
 pub mod store;

@@ -27,7 +27,7 @@ if errorlevel 1 (echo [실패] android init & exit /b 1)
 call npx tauri android build --apk --target aarch64 --ci
 if errorlevel 1 (echo [실패] android build & exit /b 1)
 
-set "VER=0.9.16-RS"
+set "VER=0.9.17-RS"
 set "UNSIGNED=%~dp0app\src-tauri\gen\android\app\build\outputs\apk\universal\release\app-universal-release-unsigned.apk"
 set "OUT=%ROOT%\release\StockFlowMonitorRS_v%VER%.apk"
 if not defined SFM_KEYSTORE (echo [안내] SFM_KEYSTORE 가 없어 서명하지 않았습니다: %UNSIGNED% & exit /b 0)

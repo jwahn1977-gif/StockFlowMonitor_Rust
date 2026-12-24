@@ -170,3 +170,22 @@ fn watch_plan_times() {
     }
     assert!(t >= at(28, 8, 55) && t < at(28, 9, 0), "{t} ({n} 번)");
 }
+
+/// 0.9.17: 전투력 능력치 식 (파이썬 tests/test_power_v0917.py 와 같은 값)
+#[test]
+fn power_stats() {
+    use sfm_rs_lib::power as pw;
+    assert_eq!(pw::lin(Some(5.0), 0.0, 20.0), Some(25.0));
+    assert_eq!(pw::lin(Some(120.0), 200.0, 40.0), Some(50.0));
+    assert_eq!(pw::wavg(&[(Some(100.0), 30.0), (None, 50.0), (Some(0.0), 10.0)]), Some(75.0));
+    assert_eq!(pw::wavg(&[(None, 1.0)]), None);
+    let rows: Vec<serde_json::Value> = (0..70).map(|i| serde_json::json!({"date": format!("{i}"), "open": 10000, "high": 10002, "low": 9998, "close": 10000,
+        "volume": 1000 + i, "frgn": 100, "inst": 0, "indiv": 0})).collect();
+    let ps = pw::price_stats(&rows);
+    assert_eq!(ps.iter().position(|p| p.is_some()), Some(59));
+    let p = ps[69].as_ref().unwrap();
+    assert!((p.s[0].unwrap() - 50.0).abs() < 1e-9 && (p.s[3].unwrap() - 100.0).abs() < 1e-9);
+    let info = serde_json::json!({"totalInfos": [{"key": "PER", "value": "N/A"}, {"key": "EPS", "value": "-1,200원"}, {"key": "PBR", "value": "4.00배"}]});
+    assert_eq!(pw::value(&info, 10000.0).0, Some(0.0));
+    assert_eq!(pw::value(&serde_json::json!({}), 10000.0).0, None);
+}

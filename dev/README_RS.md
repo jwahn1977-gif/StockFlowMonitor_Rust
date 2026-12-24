@@ -172,3 +172,5 @@ release\StockFlowMonitorRS\sfm_cli.exe analyze 005930 false
 
 확인 (안드로이드 15 에뮬레이터, 서명한 release APK, 장중 실제 시세): 0.9.15 위에 덮어 설치 · 알림 시험 · 밀어 닫은 뒤 + 화면 꺼짐 + Doze 에서 알림 · 강제 종료 뒤 1 초 만에 되살아남 · 다시 열기 · 알림 눌러 열기 · 끄고 닫으면 프로세스 끝남.
 확인 전: 실제 휴대폰 (제조사 절전 기능), 며칠 켜 둔 상태, 알람으로 깨는 시간표 (식만 시험). 재부팅 뒤에는 앱을 한 번 열어야 함.
+## 0.9.17-RS (2026-12-25) — 전투력 상황판
+메뉴 [전투력]. 새 파일 `src/power.rs` (Python `bin/sfm_power.py` 와 결과 같음, 바꾸면 둘 다), `us::kr_every` (국내 모든 종목, 60 초 보관), 화면 `bin/ui/power.js` (두 저장소 같음). 자세히 Python 판 `dev/NEXT_RELEASE.md` 0.9.17. PC exe 는 0.9.16 그대로 (다음 배포 때).

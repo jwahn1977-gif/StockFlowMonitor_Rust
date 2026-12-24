@@ -274,6 +274,11 @@ fn kr_list(market: &str, n: usize) -> Result<Vec<Value>, String> {
     Ok(out.into_iter().take(n).map(|x| x.1).collect())
 }
 
+/// 국내 모든 종목 (시가총액 큰 순서) - 전투력 상황판의 대상 고르기 (파이썬 sfm_power.base)
+pub fn kr_every() -> Result<Value, String> {
+    net::cached("us|power", 60, || Ok(Value::Array(kr_list("kr", 100000)?)))
+}
+
 /// 시장 지도 자료: 묶음 (섹터 · 업종) 마다 종목 [시가총액, 등락률]
 pub fn market_map(market: &str, n: i64) -> Result<Value, String> {
     let n = n.clamp(30, 500) as usize;

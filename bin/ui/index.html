@@ -407,6 +407,7 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
   <button class="hb vw on" data-v="day" data-en="Daily analysis">일봉 분석</button>
   <button class="hb vw" data-v="quote" data-en="Quote">현재가</button>
   <button class="hb vw" data-v="live" data-en="Intraday monitor">장중 감시</button>
+  <button class="hb vw" data-v="pw" data-en="Battle power">전투력</button>
   <button class="hb vw" data-v="scr" data-en="Screener">조건검색</button>
   <button class="hb vw" data-v="mkt" data-en="Market trend">시장 동향</button>
   <button class="hb vw" data-v="us" data-en="US market">미국 시장</button>
@@ -593,6 +594,7 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
      <div class="tblbox" id="mkRankTbl"></div></div>
     <div class="note" data-en="Source: Naver Finance (quotes may be delayed). Investor and program amounts are in KRW 100M; intraday values are provisional. Foreign / institutional ranking = net buy shares × that day's close summed over the period, among the 100 largest stocks (estimate). Click a row to open the stock in [Quote]; + adds it to the watchlist. Refreshes every 30 s while the market is open. Reference only - not investment advice.">자료: 네이버 증권 (시세는 늦을 수 있음). 투자자별 · 프로그램 매매 금액 단위는 억 원이며 장중 값은 잠정치입니다. 외국인 · 기관 순매수 순위 = 시가총액 상위 100 종목의 날마다 순매수 수량 × 그날 종가 합 (추정). 종목 줄을 누르면 [현재가] 로 열고, + 는 관심 종목에 넣습니다. 장중에는 30 초마다 새로 받습니다. 투자 판단 참고용이며 투자 권유가 아닙니다.</div>
    </div>
+   <div class="view" id="pwView" style="display:none"></div>
    <div class="view" id="scrView" style="display:none">
     <div class="toolbar"><span class="seg" id="scM"><button data-m="KOSPI" class="on" data-en="KOSPI">코스피</button><button data-m="KOSDAQ" data-en="KOSDAQ">코스닥</button></span>
      <label class="note"><span data-en="Largest">시가총액 상위</span> <select id="scN"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option></select></label>
@@ -840,6 +842,12 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
    · [알림] 의 '새 ▲ 매수 타점 · 새 ▼ 손절 타점': 종목 하나 또는 관심 종목 전체에서 고른 전략의 타점이 나면 알립니다. 외국인 순매수는 장 마감 뒤 나오므로 평일 08:00 ~ 22:00 에 30 분마다 확정된 날만 확인하고, 같은 타점은 한 번만 알립니다.<br>
    · [재무] 맨 위: 증권사 목표가 평균 · 투자의견 · 최근 리포트. [일정]: 관심 종목의 실적 · IR · 주총 · 배당 공시, 정기보고서 기한, 공모주 청약일.<br>
    · [CSV 저장]: 표를 엑셀에서 여는 파일로 저장합니다. PC 는 data\export 폴더, 휴대폰은 다운로드 폴더의 StockFlowMonitor (안드로이드 10 이상).<br><br>
+   <b>16-6. 전투력 상황판 (0.9.17)</b><br>
+   · [전투력]: 코스피 시가총액 상위 100 + 코스닥 50 + 관심 · 보유 국내 종목에 능력치 6 개 (추세 · 수급 · 거래 힘 · 재무 · 가치 · 안정, 0 ~ 100) 를 매기고, 비중을 곱해 0 ~ 10,000 의 전투력으로 합칩니다. 처음 열면 15 초쯤 걸리고, 다음부터는 지난 화면을 먼저 보인 뒤 새로 받습니다.<br>
+   · 3D 전장: 기둥 하나 = 종목 하나. 높이 · 색은 고를 수 있고 굵기 = 시가총액, ⚑ = 내 보유. 끌기 = 돌리기, 휠 · 두 손가락 = 확대, 누르기 = 종목 고르기. [표] 를 누르면 같은 값을 표로 봅니다. [단기 · 균형 · 장기] 는 능력치의 비중을 바꿉니다.<br>
+   · 오른쪽 칸: 능력치마다 점수를 매긴 근거 값과 20 일 변화. [⚔ 대결 상대 고르기] 를 누르고 다른 종목을 누르면 둘을 견줍니다. [차트 보기] 는 그 종목의 일봉 분석을 엽니다.<br>
+   · 아래 칸: 시장 세력 싸움 (외국인 · 기관 · 개인), 업종 전투력, 종목 순위, 경고, 계산 방법.<br>
+   · 전투력은 지금 상태를 모은 점수이고 <b>매수 추천이 아닙니다</b>. 최근 자료로 시험했을 때 점수가 높은 종목이 그 뒤에 더 오르지 않았습니다 (화면의 '전투력이 높으면 오를까?'). 미국 종목은 수급 · 재무 자료가 없어 빠집니다.<br><br>
    <b>17. 알아 둘 것</b><br>평단은 종가로 만든 추정값이며 실제 체결 단가가 아닙니다. 거래대금 · 순매수 금액도 추정값입니다. 당일 수급은 장 마감 뒤에 반영됩니다. 투자 판단 참고용이며 투자 권유가 아닙니다.
   </div>
   <div data-only="en">
@@ -914,6 +922,11 @@ body.chartmax .mxbtn{background:var(--acc);color:#fff}
    · [Alerts] 'New ▲ entry / ▼ exit signal': one stock or the whole watchlist, checked every 30 min on weekdays 08:00-22:00 KST using finished days only; each signal is reported once.<br>
    · Top of [Financials]: mean analyst target, opinion and recent reports. [Calendar]: watchlist filings, report deadlines, IPO subscriptions.<br>
    · [Save CSV]: PC = data\export, phone = Download/StockFlowMonitor (Android 10+).<br><br>
+   <b>16-6. Battle power board (0.9.17)</b><br>
+   · [Battle power]: scores the 100 largest KOSPI and 50 largest KOSDAQ stocks plus your Korean watchlist and holdings on six stats (trend, flow, energy, quality, value, stability; 0-100) and combines them into 0-10,000. The first load takes about 15 seconds; later the last board is shown first, then refreshed.<br>
+   · 3D field: one column per stock. Height and colour are selectable, width = market cap, ⚑ = your holdings. Drag = rotate, wheel / pinch = zoom, tap = select. [Table] shows the same values. [Short-term · Balanced · Long-term] changes the weights.<br>
+   · Right panel: the figures behind each stat and the 20-day change. [⚔ Pick an opponent] compares two stocks; [Open chart] opens the daily analysis.<br>
+   · Battle power sums up the current state and is <b>not a buy signal</b>: in a recent test, high scorers did not rise more afterwards. US stocks are not covered (no flow / financial data).<br><br>
    <b>17. Notes</b><br>Average cost, turnover and net-buy amounts are estimates based on closing prices. Same-day flows appear after the market close. Reference only - not investment advice.
   </div>
   <div style="text-align:right;margin-top:8px"><button id="helpClose" data-en="Close">닫기</button></div>
@@ -1546,8 +1559,8 @@ function setView(v){
   if (MAXC) exitMax();
   VIEW = v; try { localStorage.setItem("sfm_view", v); } catch(e){}
   Array.prototype.forEach.call(document.querySelectorAll("header .vw"), function(b){ b.classList.toggle("on", b.dataset.v === v); });
-  ["day","live","us","map","pf","sec","fin","news","quote","alert","mk","scr","cal"].forEach(function(k){ $(k + "View").style.display = (v === "mkt" ? "mk" : v) === k ? "flex" : "none"; });
-  document.body.classList.toggle("wide", v === "map" || v === "pf" || v === "sec" || v === "mkt" || v === "scr" || v === "cal");   // 지도 · 계좌 · 업종 · 시장 동향은 종목 칸을 서랍으로 ([☰])
+  ["day","live","us","map","pf","sec","fin","news","quote","alert","mk","scr","cal","pw"].forEach(function(k){ $(k + "View").style.display = (v === "mkt" ? "mk" : v) === k ? "flex" : "none"; });
+  document.body.classList.toggle("wide", v === "map" || v === "pf" || v === "sec" || v === "mkt" || v === "scr" || v === "cal" || v === "pw");   // 지도 · 계좌 · 업종 · 시장 동향은 종목 칸을 서랍으로 ([☰])
   if (typeof leftMode === "function"){ leftMode(); fitNav(); }
   if (v === "live"){ LCODE = LCODE || CODE; liveTick(true); }
   else if (v === "us") usTick(true);
@@ -1561,6 +1574,7 @@ function setView(v){
   else if (v === "mkt") mktLoad(true);
   else if (v === "scr") scrLoad();
   else if (v === "cal") calLoad();
+  else if (v === "pw") pwLoad();
   else drawChart();
   drawLegend(); drawHead();
 }
@@ -3069,5 +3083,6 @@ function hdrApply(){ setFold(!!UIP.hdr_fold, false); dcPlace(); fitNav(); leftMo
 })();
 </script>
 <script src="screen.js"></script>
+<script src="power.js"></script>
 </body>
 </html>

@@ -3,12 +3,12 @@
 //! 뉴스 · 공시 · 호가창 · 브리핑 · AI 해설 · 알림 · 계좌 평단 · 주문 계산). 실제 주문 기능은 없다 (계산 · 기록 · 알림만).
 use crate::engine;
 use crate::py::*;
-use crate::{alert, brief, fin, live, market, news, portfolio, screen, store, us};
+use crate::{alert, brief, fin, live, market, news, portfolio, power, screen, store, us};
 use serde_json::{json, Map, Value};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-pub const VERSION: &str = "0.9.16-RS";   // 판 번호를 올릴 때 Cargo.toml · tauri.conf.json · package.json · build_apk.bat 과 같이 (2026-12-13 빠뜨린 것 고침)
+pub const VERSION: &str = "0.9.17-RS";   // 판 번호를 올릴 때 Cargo.toml · tauri.conf.json · package.json · build_apk.bat 과 같이 (2026-12-13 빠뜨린 것 고침)
 
 fn arg(args: &[Value], i: usize) -> &Value {
     args.get(i).unwrap_or(&Value::Null)
@@ -415,6 +415,8 @@ pub fn dispatch(name: &str, args: &[Value]) -> Value {
         "screen" => wrap_ve(screen::screen(&vstr(&argd(args, 0, json!("KOSPI"))), int_or(a(1), 100))),
         "stock_info" => wrap_ve(screen::stock_info(a(0))),
         "calendar" => wrap_ve(screen::calendar()),
+        "power_base" => wrap_ve(power::base(a(0))),
+        "power_rows" => wrap_ve(power::rows(a(0))),
         // ---- 장중 감시
         "live_snapshot" => ok(live::snapshot()),
         "live_chart" => wrap(live::chart(&vstr(a(0)), int_or(a(1), 5))),

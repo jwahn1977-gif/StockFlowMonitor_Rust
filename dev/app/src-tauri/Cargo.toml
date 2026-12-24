@@ -1,6 +1,6 @@
 [package]
 name = "stockflowmonitor-rs"
-version = "0.9.15"
+version = "0.9.16"
 description = "StockFlowMonitor RS - 수급 평단 · 타점 분석 (Rust 판)"
 edition = "2021"
 default-run = "stockflowmonitor-rs"
@@ -32,6 +32,10 @@ ureq = { version = "2", default-features = false, features = ["tls", "gzip"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
 flate2 = "1"
+
+# 휴대폰 알림 (Rust → Kotlin) - Tauri 가 이미 쓰는 판과 같게
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
 
 # 빌드 폴더 (work\target) 가 커지지 않게: 디버그 정보 · 증분 빌드 자료를 만들지 않는다
 # (2026-12-10 target\debug 5.7 GB 의 대부분이 디버그 정보 · 증분 자료였음)

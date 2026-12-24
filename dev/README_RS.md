@@ -51,9 +51,9 @@
 | `setLandscape(on)` | 차트 [⛶ 전체 화면] 때 가로 (`SENSOR_LANDSCAPE`), 풀면 원래대로 |
 | `copyText(text)` | 주문 계산 칸 [증권사 앱 열기] 의 종목 · 수량 · 가격 글을 클립보드에 |
 | `openApp(pkgs)` | 쉼표로 이은 패키지 가운데 설치된 첫 증권사 앱을 엶 (매니페스트 `<queries>` 의 SK증권 · 카카오페이 · 하나증권), 없으면 "" |
-| `bgState()` · `bgToggle()` | 휴대폰 백그라운드 감시 — **Rust 판에는 아직 없음**: 끔 상태로 보이고, 누르면 "아직 없음" 안내 |
+| `bgState()` · `bgToggle()` | 휴대폰 백그라운드 감시 (`WatchService`) 켜짐 여부 · 켜고 끄기 (0.9.16) |
 
-안드로이드 알림 · 백그라운드 감시 (파이썬판 `WatchService` + `Notifier`) 는 아직 없다 — 휴대폰에서는 앱이 켜져 있는 동안 알림 기록 (alerts.json 의 events) 만 남는다.
+안드로이드 알림 · 백그라운드 감시는 0.9.16 부터 있다 (아래 0.9.16-RS 절).
 
 ## 전체 값 비교 (녹화 · 재생, 2026-12-10 · 12-11)
 
@@ -158,3 +158,17 @@ release\StockFlowMonitorRS\sfm_cli.exe analyze 005930 false
 
 ## 0.9.15-RS (2026-12-24)
 조건검색 · 타점 알림 · 목표가/리포트 · 일정 · 전략 비교 · CSV. 새 파일 `src/screen.rs` (Python `bin/sfm_screen.py` 와 결과 같음), 화면 `bin/ui/screen.js`, Android `MainActivity.kt` 의 `saveCsv`. 자세히 Python 판 `dev/NEXT_RELEASE.md` 0.9.15. PC exe 는 0.9.13 그대로 (다음 배포 때).
+
+## 0.9.16-RS (2026-12-24) — 휴대폰 백그라운드 알림
+사용자 "Rust 판 휴대폰도 백그라운드 알림 되게 해줘". Rust 판 휴대폰 앱만 바뀜 (PC exe 는 0.9.15 그대로).
+
+| 파일 | 하는 일 |
+|---|---|
+| `gen/android/…/SfmNative.kt` · `src/android.rs` | JNI 짝: 감시 스레드가 `SfmNative.show` 로 휴대폰 알림을 띄움. 이름을 바꾸면 둘 다 고칠 것 (`proguard-rules.pro` 에 keep) |
+| `gen/android/…/WatchService.kt` | 포그라운드 서비스 (specialUse). 화면 없이 되살아나도 여기서 Rust 를 켬. 장중 WakeLock, 그 밖은 알람 |
+| `src/alert.rs` `watch_plan` | 깨워 둘 시간 · 다음 알람 시간표 (시험 `watch_plan_times`). `SIG_AT` 은 SystemTime (Instant 는 휴대폰이 자는 동안 멈춤) |
+| `src/lib.rs` | 감시 중이면 `ExitRequested` 를 막고 (안 막으면 Tauri 가 창이 닫힐 때 프로세스를 끝냄), `ActivityRequested` 에서 창을 새로 붙임 (안 하면 다시 열 때 빈 화면) |
+| `bin/ui/index.html` | [휴대폰 백그라운드 감시] 단추를 두 판 같게, 도움말 16-3 (두 저장소 같음) |
+
+확인 (안드로이드 15 에뮬레이터, 서명한 release APK, 장중 실제 시세): 0.9.15 위에 덮어 설치 · 알림 시험 · 밀어 닫은 뒤 + 화면 꺼짐 + Doze 에서 알림 · 강제 종료 뒤 1 초 만에 되살아남 · 다시 열기 · 알림 눌러 열기 · 끄고 닫으면 프로세스 끝남.
+확인 전: 실제 휴대폰 (제조사 절전 기능), 며칠 켜 둔 상태, 알람으로 깨는 시간표 (식만 시험). 재부팅 뒤에는 앱을 한 번 열어야 함.

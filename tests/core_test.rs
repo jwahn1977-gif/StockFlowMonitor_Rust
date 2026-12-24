@@ -142,3 +142,31 @@ fn strategy_days() {
     let d = sc::report_due(chrono::NaiveDate::from_ymd_opt(2026, 12, 24).unwrap());
     assert_eq!(d.iter().map(|x| x["date"].as_str().unwrap()).collect::<Vec<_>>(), ["2027-03-31", "2027-05-17", "2027-08-16"]);
 }
+
+/// 0.9.16: 휴대폰 백그라운드 감시 시간표 (깨워 둘 초, 다음 알람까지 초)
+#[test]
+fn watch_plan_times() {
+    use sfm_rs_lib::alert::watch_plan as p;
+    let at = |d: u32, h: u32, m: u32| chrono::NaiveDate::from_ymd_opt(2026, 12, d).unwrap().and_hms_opt(h, m, 0).unwrap(); // 24 일 = 목요일
+    assert_eq!(p(at(24, 10, 0), false, false), (0, 0)); // 조건 없음 = 깨우지 않음
+    assert_eq!(p(at(24, 10, 0), true, false).0, 5 * 3600 + 31 * 60); // 장중 = 15:31 까지
+    assert_eq!(p(at(24, 10, 0), true, true).1, 1800);
+    assert_eq!(p(at(24, 16, 0), false, true), (240, 1800)); // 타점 = 30 분마다 잠깐
+    assert_eq!(p(at(24, 16, 0), true, false).0, 0);
+    assert_eq!(p(at(26, 10, 0), true, true).0, 0); // 토요일
+    assert_eq!(p(at(24, 8, 50), true, false), (0, 300));
+    // 알람이 가장 늦게 (75 %, 많아야 1 시간) 와도 장 시작 09:00 전에 깨어 있는가 - 금요일 저녁부터 월요일 아침까지
+    let mut t = at(25, 22, 30);
+    let mut n = 0;
+    loop {
+        let (hold, next) = p(t, true, false);
+        if hold > 0 {
+            break;
+        }
+        let late = if next <= 600 { 0 } else { (next * 3 / 4).min(3600) };
+        t += chrono::TimeDelta::seconds((next + late) as i64);
+        n += 1;
+        assert!(n < 80);
+    }
+    assert!(t >= at(28, 8, 55) && t < at(28, 9, 0), "{t} ({n} 번)");
+}

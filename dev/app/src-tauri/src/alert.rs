@@ -32,7 +32,7 @@ pub const KINDS: [(&str, &str); 9] = [
     ("sig_sell", "새 ▼ 손절 타점 (하루 자료 확정 뒤)"),
 ];
 const SIG_EVERY: u64 = 1800; // 타점 확인 간격 (초)
-static SIG_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+static SIG_AT: Mutex<Option<std::time::SystemTime>> = Mutex::new(None); // Instant 는 휴대폰이 잠든 동안 멈춰 30 분이 늘어남
 
 fn is_sig(k: &str) -> bool {
     k == "sig_buy" || k == "sig_sell"
@@ -297,7 +297,45 @@ fn sig_check(r: &mut Value) -> Vec<Value> {
 fn sig_due() -> bool {
     let n = kst();
     n.weekday().num_days_from_monday() < 5 && (8..22).contains(&n.hour())
-        && SIG_AT.lock().unwrap_or_else(|e| e.into_inner()).map_or(true, |t| t.elapsed().as_secs() >= SIG_EVERY)
+        && SIG_AT.lock().unwrap_or_else(|e| e.into_inner()).map_or(true, |t| t.elapsed().map_or(true, |d| d.as_secs() >= SIG_EVERY))
+}
+
+/// 휴대폰 백그라운드 감시 시간표 (WatchService): (지금부터 CPU 를 깨워 둘 초, 다음에 깨울 때까지 초 - 0 이면 깨울 일 없음).
+/// px = 켜진 시세 조건이 있음 · sig = 켜진 타점 조건이 있음. 장중에는 쭉 깨워 두고, 타점은 30 분마다 4 분씩만.
+/// 안드로이드의 대강 맞는 알람은 남은 시간의 75 % (많아야 1 시간) 까지 늦을 수 있어, 먼 시각은 나눠 다가가며 맞춘다.
+pub fn watch_plan(now: chrono::NaiveDateTime, px: bool, sig: bool) -> (u32, u32) {
+    const DAY: i64 = 86400;
+    let (wd, t) = (now.weekday().num_days_from_monday() as i64, now.num_seconds_from_midnight() as i64);
+    let (open, close, s0, s1) = (8 * 3600 + 55 * 60, 15 * 3600 + 31 * 60, 8 * 3600, 22 * 3600);
+    let (mut hold, mut next) = (0, i64::MAX);
+    // 다음 평일의 그 시각까지 (오늘 아직 안 지났으면 오늘)
+    let until = |at: i64| (0..8).find(|d| (wd + d) % 7 < 5 && d * DAY + at > t).map_or(DAY, |d| d * DAY + at - t);
+    let near = |d: i64| if d <= 600 { d } else { (d * 4 / 7).max(d - 3600) };
+    if px {
+        if wd < 5 && (open..close).contains(&t) {
+            hold = close - t;
+        }
+        next = next.min(near(until(open)));
+    }
+    if sig {
+        if wd < 5 && (s0..s1).contains(&t) {
+            hold = hold.max(240);
+            next = next.min(SIG_EVERY as i64);
+        } else {
+            next = next.min(near(until(s0)));
+        }
+    }
+    (hold as u32, if next == i64::MAX { 0 } else { next.max(60) as u32 })
+}
+
+pub fn watch_plan_now() -> (u32, u32) {
+    let d = {
+        let _g = lock();
+        load()
+    };
+    let on = truthy(&get(&d, "enabled"));
+    let has = |s: bool| on && rules(&d).iter().any(|r| truthy(&get(r, "enabled")) && is_sig(&vstr(&r["kind"])) == s);
+    watch_plan(kst().naive_local(), has(false), has(true))
 }
 
 /// 한 번 확인. part = px (시세 조건) · sig (타점) · all. 반환: 이번에 울린 알림 목록
@@ -418,10 +456,7 @@ pub fn status() -> Value {
 /// 알림 시험 (알림 함수가 있으면 보낸다)
 pub fn test() -> bool {
     match NOTIFY.get() {
-        Some(f) => {
-            f("StockFlowMonitor 알림 시험", "알림이 이렇게 보입니다. 조건이 맞으면 같은 꼴로 알려 줍니다.");
-            true
-        }
+        Some(f) => f("StockFlowMonitor 알림 시험", "알림이 이렇게 보입니다. 조건이 맞으면 같은 꼴로 알려 줍니다."), // 권한이 없으면 false
         None => false,
     }
 }
@@ -436,7 +471,7 @@ pub fn start() {
         .spawn(|| loop {
             let n = kst();
             if sig_due() {
-                *SIG_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now());
+                *SIG_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::time::SystemTime::now());
                 match std::panic::catch_unwind(|| check(false, "sig")).unwrap_or_else(|_| Err("타점 확인 중 내부 오류 (panic)".to_string())) {
                     Ok(_) => { st().insert("sig_check".into(), json!(n.format("%m-%d %H:%M").to_string())); }
                     Err(e) => { st().insert("error".into(), json!(e)); }

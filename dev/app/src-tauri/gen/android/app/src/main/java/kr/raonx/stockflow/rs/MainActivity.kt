@@ -1,10 +1,12 @@
 package kr.raonx.stockflow.rs
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -12,7 +14,6 @@ import android.view.View
 import android.view.WindowInsets
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
-import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 
@@ -37,6 +38,20 @@ class MainActivity : TauriActivity() {
       if (Build.VERSION.SDK_INT >= 30) WindowInsets.CONSUMED else ins
     }
     box.requestApplyInsets()                                  // 여백을 바로 다시 계산
+    SfmNative.init(this)                                      // 휴대폰 알림 (조건이 맞으면 Rust 가 SfmNative.show 를 부름)
+    askNotify()
+    WatchService.apply(this)                                  // 켜 둔 백그라운드 감시를 다시 띄움
+  }
+
+  // 앱을 내릴 때 시간표를 다시 계산 (화면에서 조건을 더하거나 지웠을 수 있음)
+  override fun onPause() {
+    super.onPause()
+    if (WatchService.isOn(this)) WatchService.apply(this)
+  }
+
+  private fun askNotify() {
+    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+      requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
   }
 
   // 화면이 부르는 휴대폰 기능 - 파이썬판 MainActivity.java 의 Bridge 와 같은 이름 (window.SFMA)
@@ -46,17 +61,19 @@ class MainActivity : TauriActivity() {
   }
 
   inner class Bridge {
-    /** 휴대폰 백그라운드 감시 (앱을 내려도 도는 알림 감시 서비스) - Rust 판에는 아직 없음 */
+    /** 휴대폰 백그라운드 감시 (앱을 내려도 도는 알림 감시 서비스, WatchService) */
     @JavascriptInterface
-    fun bgState(): Boolean = false
+    fun bgState(): Boolean = WatchService.isOn(this@MainActivity)
 
     @JavascriptInterface
     fun bgToggle(): Boolean {
+      val on = !bgState()
+      WatchService.set(this@MainActivity, on)
       runOnUiThread {
-        Toast.makeText(this@MainActivity, "Rust 판 휴대폰 앱에는 백그라운드 감시가 아직 없습니다 (앱이 켜져 있는 동안만 알림을 확인 · 기록)",
-          Toast.LENGTH_LONG).show()
+        if (on) askNotify()
+        WatchService.apply(this@MainActivity)
       }
-      return false
+      return on
     }
 
     /** 표 CSV 를 다운로드 폴더 (Download/StockFlowMonitor) 에 저장, 저장한 위치 글 (못 하면 "") - 안드로이드 10 이상 (권한 필요 없음). 파이썬판 MainActivity.java 와 같음 */

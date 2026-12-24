@@ -1,6 +1,8 @@
 //! StockFlowMonitor RS (Rust 판) - 파이썬판의 화면을 그대로 쓰고, 화면이 부르는 기능을 Rust 로 옮겼다.
 //! 실제 주문 기능은 없다 (조건이 맞으면 알림만). 키 · 계좌 기록은 이 PC 설정 · 앱 전용 저장소에만 둔다.
 pub mod alert;
+#[cfg(target_os = "android")]
+pub mod android;
 pub mod brief;
 pub mod calls;
 pub mod engine;
@@ -50,6 +52,24 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![api])
-        .run(tauri::generate_context!())
-        .expect("StockFlowMonitor RS 실행 오류");
+        .build(tauri::generate_context!())
+        .expect("StockFlowMonitor RS 실행 오류")
+        .run(|_app, _event| {
+            #[cfg(target_os = "android")]
+            match _event {
+                // 백그라운드 감시 중에는 화면을 닫아도 (최근 앱에서 밀어 닫기) 프로세스를 끝내지 않음
+                tauri::RunEvent::ExitRequested { code: None, api, .. } if android::watching() => api.prevent_exit(),
+                // 그 뒤 앱을 다시 열면 화면 (Activity) 만 새로 생기므로 창을 만들어 붙임 (안 하면 빈 화면)
+                tauri::RunEvent::ActivityRequested { activity_id, .. } => {
+                    use tauri::Manager;
+                    let r = _app.config().app.windows.first().ok_or(tauri::Error::WindowNotFound)
+                        .and_then(|w| tauri::WebviewWindowBuilder::from_config(_app, w))
+                        .and_then(|b| b.activity_id(activity_id).build());
+                    if let Err(e) = r {
+                        eprintln!("창 다시 만들기 실패: {e}");
+                    }
+                }
+                _ => {}
+            }
+        });
 }

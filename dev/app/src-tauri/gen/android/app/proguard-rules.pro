@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Rust (src/android.rs) 가 이름으로 부르는 클래스 · 함수 - 줄이기 (R8) 가 이름을 바꾸거나 지우지 않게
+-keep class kr.raonx.stockflow.rs.SfmNative { *; }

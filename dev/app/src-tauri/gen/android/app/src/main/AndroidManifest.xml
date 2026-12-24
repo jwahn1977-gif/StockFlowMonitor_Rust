@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 알림: 조건이 맞으면 휴대폰 알림, 앱을 내려도 감시 (포그라운드 서비스, 파이썬판과 같음). WAKE_LOCK = 화면이 꺼져도 장중 확인 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- 주문 계산 칸 [증권사 앱 열기]: Android 11+ 는 열어 볼 앱을 여기에 적어야 보임 (파이썬판과 같은 목록, Google Play 상세 페이지로 확인 2026-12-11) -->
     <queries>
@@ -32,6 +37,15 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".WatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Stock price alert watch during market hours (user-enabled)" />
+        </service>
 
         <provider
           android:name="androidx.core.content.FileProvider"
